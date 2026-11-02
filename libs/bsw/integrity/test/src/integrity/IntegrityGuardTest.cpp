@@ -127,3 +127,4 @@ TEST(IntegrityGuardTest, E2EStateTransitions)
     integrity::IntegrityGuard::instance().reset(7U);
     EXPECT_EQ(integrity::IntegrityGuard::instance().getState(7U), integrity::E2EState::Init);
 }
+
