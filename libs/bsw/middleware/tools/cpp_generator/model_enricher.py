@@ -15,7 +15,13 @@ service data of the consumers and providers of a connection, and defaults for
 optional deployment values.
 """
 
-from loaders import TypeRegistry, load_connections, load_type_modules, make_type_ref
+from loaders import (
+    TypeRegistry,
+    load_connections,
+    load_type_modules,
+    make_type_ref,
+    resolve_signal_datatypes,
+)
 
 
 def _arg_type(args: list | None, registry: TypeRegistry, scope: str):
@@ -81,6 +87,7 @@ def _enrich_cluster(cluster: dict) -> None:
 def enrich_model(data: dict) -> None:
     """Add the derived fields to *data* (the loaded deployment model) in place."""
     registry = load_type_modules(data)
+    resolve_signal_datatypes(data)
     for cluster in data["clusters"]:
         _enrich_cluster(cluster)
     for service in data["services"]:

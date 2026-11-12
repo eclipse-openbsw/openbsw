@@ -8,7 +8,7 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 {% from "macros/common.jinja" import file_header %}{{ file_header() }}
-{% from "macros/signals.jinja" import signal_read_expr -%}
+{% from "macros/signals.jinja" import signal_cpp_type -%}
 #include "{{ pdu.headers.reader }}"
 #include "{{ pdu.headers.common }}"
 
@@ -42,7 +42,7 @@ using middleware::sig::core::IQualifier;
 
     return {
 {% for signal in pdu.signals %}
-        {{ signal_read_expr(signal, pdu) }}{{ "," if not loop.last }}
+        ::middleware::sig::core::codec::readSignal<{{ signal_cpp_type(signal) }}, {{ signal.datatype.bit_length }}U>(reader){{ "," if not loop.last }}
 {% endfor -%}
     };
 }

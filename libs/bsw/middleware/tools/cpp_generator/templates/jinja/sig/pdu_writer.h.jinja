@@ -74,8 +74,8 @@ public:
      *
      * \param value New signal value.
      */
-    void write{{ signal.name[0:1] | upper }}{{ signal.name[1:] }}({{ signal_param(signal, pdu) }});
-{% if signal.phy_translation %}
+    void write{{ signal.name | pascalCase }}({{ signal_param(signal) }});
+{% if signal.datatype.phy_translation %}
     /**
      * \brief Converts a physical value to the raw signal representation and stages it.
      *
@@ -84,7 +84,7 @@ public:
     *
      * \param value Physical signal value.
      */
-    void write{{ signal.name[0:1] | upper }}{{ signal.name[1:] }}FromPhysical(double value);
+    void write{{ signal.name | pascalCase }}FromPhysical(double value);
 {% endif %}
 
 {% endfor %}
