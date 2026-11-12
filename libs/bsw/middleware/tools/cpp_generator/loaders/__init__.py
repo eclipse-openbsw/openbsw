@@ -18,6 +18,11 @@ from .datatypes_loader import (
     load_type_modules,
     make_type_ref,
 )
+from .signal_datatypes_loader import (
+    check_signal_datatypes,
+    emitted_datatypes,
+    resolve_signal_datatypes,
+)
 
 __all__ = [
     "TypeRef",
@@ -25,6 +30,9 @@ __all__ = [
     "check_connections",
     "check_type_modules",
     "load_connections",
+    "check_signal_datatypes",
+    "emitted_datatypes",
     "load_type_modules",
     "make_type_ref",
+    "resolve_signal_datatypes",
 ]

@@ -53,7 +53,12 @@ from jinja2 import Environment, FileSystemLoader
 from jsonschema import validate, ValidationError
 
 from filters import register_filters
-from loaders import check_connections, check_type_modules
+from loaders import (
+    check_connections,
+    check_signal_datatypes,
+    check_type_modules,
+    emitted_datatypes,
+)
 from model_enricher import enrich_model
 
 _SCRIPT_DIR = Path(os.path.dirname(os.path.abspath(__file__)))
@@ -175,6 +180,9 @@ def render_template_with_context(
         raise RuntimeError(f"Error rendering template {template_name}: {e}")
 
 
+# Generated only when the deployment declares an enum or bitset datatype.
+SIGNAL_DATATYPES_TEMPLATE = "sig/datatypes.h.jinja"
+
 # Template generation configuration
 TEMPLATE_CONFIG = {
     "global": [
@@ -200,6 +208,11 @@ TEMPLATE_CONFIG = {
             "shm/pdu_definitions.h.jinja",
             "PduDefinitions.h",
             "include/generated_code/middleware/shm",
+        ),
+        (
+            SIGNAL_DATATYPES_TEMPLATE,
+            "Datatypes.h",
+            "include/generated_code/middleware/sig",
         ),
     ],
     "per_cluster": [
@@ -274,6 +287,7 @@ MOCK_GLOBAL_TEMPLATES = {
     "cluster_id.h.jinja",
     "shm/allocators_definitions.h.jinja",
     "shm/config.h.jinja",
+    SIGNAL_DATATYPES_TEMPLATE,
 }
 
 
@@ -344,6 +358,7 @@ def build_context(input_data: dict, **additional) -> dict:
         "pdus": pdus,
         "has_pdu_ids": any("pdu_id" in pdu for pdu in pdus),
         "outbound_pdu_queue_size": getattr(input_data, "outbound_pdu_queue_size", None),
+        "signalDatatypes": emitted_datatypes(input_data),
         "typeModules": getattr(input_data, "typeModules", None) or [],
     }
     context.update(additional)
@@ -385,6 +400,12 @@ def generate_files(
             if template_type == "global" and _has_mock_mode_service(input_data):
                 if template_name not in MOCK_GLOBAL_TEMPLATES:
                     continue
+            if (
+                template_type == "global"
+                and template_name == SIGNAL_DATATYPES_TEMPLATE
+                and not emitted_datatypes(input_data)
+            ):
+                continue
 
             if template_type == "per_service":
                 service_mode = _service_generation_mode(item)
@@ -483,6 +504,12 @@ def _resolve_output_paths(input_data) -> list[str]:
             if template_type == "global" and has_mock:
                 if template_name not in MOCK_GLOBAL_TEMPLATES:
                     continue
+            if (
+                template_type == "global"
+                and template_name == SIGNAL_DATATYPES_TEMPLATE
+                and not emitted_datatypes(input_data)
+            ):
+                continue
 
             if template_type == "per_service":
                 service_mode = _service_generation_mode(item)
@@ -698,6 +725,7 @@ def main(argv=None) -> int:
             _check_allocators(input_data)
             + check_type_modules(input_data)
             + check_connections(input_data)
+            + check_signal_datatypes(input_data)
         )
         if allocator_errors:
             print("\nValidation errors:", file=sys.stderr)

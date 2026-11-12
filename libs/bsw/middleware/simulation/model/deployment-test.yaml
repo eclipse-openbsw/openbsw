@@ -60,6 +60,84 @@ allocators:
 
 outbound_pdu_queue_size: 10
 
+datatypes:
+  - name: UInt4
+    kind: integer
+    namespace: org::test::signal
+    type: uint8_t
+    bit_length: 4
+  - name: UInt5
+    kind: integer
+    namespace: org::test::bus
+    type: uint8_t
+    bit_length: 5
+  - name: ScaledUInt5
+    kind: integer
+    namespace: org::test::signal
+    type: uint8_t
+    bit_length: 5
+    phy_translation:
+      offset: 0.0
+      scaling_factor: 0.5
+  - name: UInt60
+    kind: integer
+    namespace: org::test::signal
+    type: uint64_t
+    bit_length: 60
+  - name: Bytes2
+    kind: array
+    namespace: org::test::signal
+    element_type: uint8_t
+    length: 2
+  - name: ExampleEnum
+    kind: enum
+    namespace: org::test::signal
+    type: uint8_t
+    bit_length: 7
+    parameters:
+      - name: Value0
+        value: 0
+      - name: Value1
+        value: 1
+      - name: ErrorValue
+        value: 127
+  - name: ExampleBitset
+    kind: bitset
+    namespace: org::test::signal
+    type: uint8_t
+    bit_length: 5
+    bits:
+      - name: enabled
+        position: 0
+      - name: fault
+        position: 1
+      - name: active
+        position: 2
+      - name: locked
+        position: 3
+      - name: overheated
+        position: 4
+  - name: ExampleBitset64
+    kind: bitset
+    namespace: org::test::bus
+    type: uint64_t
+    bit_length: 64
+    bits:
+      - name: enabled
+        position: 0
+      - name: fault
+        position: 1
+      - name: active
+        position: 2
+      - name: locked
+        position: 3
+      - name: overheated
+        position: 4
+      - name: upperWord
+        position: 32
+      - name: highest
+        position: 63
+
 pdus:
   - name: samplePduWithCrc
     pdu_id: 40
@@ -79,20 +157,15 @@ pdus:
       writer: org/test/signal/samplePduWithCrcWriter.h
     signals:
       - name: crc
-        type: uint8_t
-        bit_length: 8
+        datatype: uint8_t
       - name: sampleSignal
-        type: uint8_t
-        bit_length: 4
+        datatype: UInt4
       - name: AnotherSampleSignal
-        type: uint8_t
-        bit_length: 4
+        datatype: UInt4
       - name: SomeOtherSignal
-        type: uint16_t
-        bit_length: 16
+        datatype: uint16_t
       - name: finalSampleSignal
-        type: uint32_t
-        bit_length: 32
+        datatype: uint32_t
   - name: samplePduWithDatatypes
     pdu_id: 10
     size: 20
@@ -108,56 +181,22 @@ pdus:
       common: org/test/signal/samplePduWithDatatypesCommon.h
       reader: org/test/signal/samplePduWithDatatypesReader.h
       writer: org/test/signal/samplePduWithDatatypesWriter.h
-    enums:
-      - name: ExampleEnum
-        type: uint8_t
-        parameters:
-          - name: Value0
-            value: 0
-          - name: Value1
-            value: 1
-          - name: ErrorValue
-            value: 127
-    bitsets:
-      - name: ExampleBitset
-        type: uint8_t
-        bits:
-          - name: enabled
-            position: 0
-          - name: fault
-            position: 1
-          - name: active
-            position: 2
-          - name: locked
-            position: 3
-          - name: overheated
-            position: 4
     signals:
       - name: firstSignal
-        type: uint8_t
-        bit_length: 5
-        phy_translation:
-          offset: 0.0
-          scaling_factor: 0.5
+        datatype: ScaledUInt5
         trigger_on_change: true
       - name: secondSignal
-        type: uint64_t
-        bit_length: 60
+        datatype: UInt60
       - name: arraySignal
-        type: array
-        element_type: uint8_t
-        bit_length: 16
+        datatype: Bytes2
       - name: enumSignal
-        type: ExampleEnum
-        bit_length: 7
+        datatype: ExampleEnum
         trigger_on_change: true
       - name: bitsetSignal
-        type: ExampleBitset
-        bit_length: 5
+        datatype: ExampleBitset
         trigger_on_change: true
       - name: boolSignal
-        type: bool
-        bit_length: 1
+        datatype: bool
   # No writer: the PDUs below have the same signals as the PDUs written by Core0, but are
   # filled by the PDU broker with PDUs received from the bus.
   - name: samplePduWithCrcFromBus
@@ -169,20 +208,15 @@ pdus:
       reader: org/test/bus/samplePduWithCrcFromBusReader.h
     signals:
       - name: crc
-        type: uint8_t
-        bit_length: 8
+        datatype: uint8_t
       - name: sampleSignal
-        type: uint8_t
-        bit_length: 4
+        datatype: UInt4
       - name: AnotherSampleSignal
-        type: uint8_t
-        bit_length: 4
+        datatype: UInt4
       - name: SomeOtherSignal
-        type: uint16_t
-        bit_length: 16
+        datatype: uint16_t
       - name: finalSampleSignal
-        type: uint32_t
-        bit_length: 32
+        datatype: uint32_t
   - name: samplePduWithDatatypesFromBus
     pdu_id: 20
     size: 20
@@ -190,54 +224,19 @@ pdus:
     headers:
       common: org/test/bus/samplePduWithDatatypesFromBusCommon.h
       reader: org/test/bus/samplePduWithDatatypesFromBusReader.h
-    enums:
-      - name: ExampleEnum
-        type: uint8_t
-        parameters:
-          - name: Value0
-            value: 0
-          - name: Value1
-            value: 1
-          - name: ErrorValue
-            value: 127
-    bitsets:
-      - name: ExampleBitset
-        type: uint64_t
-        bits:
-          - name: enabled
-            position: 0
-          - name: fault
-            position: 1
-          - name: active
-            position: 2
-          - name: locked
-            position: 3
-          - name: overheated
-            position: 4
-          - name: upperWord
-            position: 32
-          - name: highest
-            position: 63
     signals:
       - name: firstSignal
-        type: uint8_t
-        bit_length: 5
+        datatype: UInt5
       - name: secondSignal
-        type: uint64_t
-        bit_length: 60
+        datatype: UInt60
       - name: arraySignal
-        type: array
-        element_type: uint8_t
-        bit_length: 16
+        datatype: Bytes2
       - name: enumSignal
-        type: ExampleEnum
-        bit_length: 7
+        datatype: ExampleEnum
       - name: bitsetSignal
-        type: ExampleBitset
-        bit_length: 64
+        datatype: ExampleBitset64
       - name: boolSignal
-        type: bool
-        bit_length: 1
+        datatype: bool
 
 typeModules:
   - namespace: org::test::foo::Foo
