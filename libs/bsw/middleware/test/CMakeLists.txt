@@ -42,9 +42,10 @@ function (add_middleware_unit_test TARGET_NAME LIBRARY)
 endfunction ()
 
 # Signal-based communication
-add_middleware_unit_test(middlewareSigPduTest middlewareSig
-                         src/sig/core/MiddlewarePduTest.cpp)
-target_link_libraries(middlewareSigPduTest PRIVATE middlewareConcurrencyMock)
+add_middleware_unit_test(middlewareSigDataUnitTest middlewareSig
+                         src/sig/core/DataUnitTest.cpp)
+target_link_libraries(middlewareSigDataUnitTest
+                      PRIVATE middlewareConcurrencyMock)
 
 add_middleware_unit_test(
     middlewareSigPhysicalSignalConversionTest middlewareSig
@@ -113,5 +114,5 @@ add_custom_target(middlewareTest DEPENDS ${MIDDLEWARE_TEST_TARGETS})
 if (UNIX)
     add_subdirectory(../simulation ${CMAKE_CURRENT_BINARY_DIR}/simulation)
     add_dependencies(middlewareTest middlewareSimulationFooMethodTest
-                     middlewarePduWriterSchedulingTest)
+                     DataUnitWriterSchedulingTest)
 endif ()

@@ -52,7 +52,7 @@ between clusters. Unlike a ``Message``, a PDU is not queued or delivered: it is
 a single shared-memory slot that always holds the most recent value. A writer
 overwrites the slot, and any reader can sample it at any time. The size of each
 PDU is defined in the deployment model, and the generated code places one
-``MiddlewarePdu`` per PDU in shared memory.
+``DataUnit`` per PDU in shared memory.
 The PDUs are protected with a sequence lock like algorithm. The difference to
 a traditional sequence lock is that there is no writer-side locking. For this,
 a Writer Contract should be followed.
@@ -66,7 +66,7 @@ sequence counting. Violating this contract leads to undefined behavior.
 Sequence Lock
 -------------
 
-``MiddlewarePdu`` is a sequence-locked buffer made of an atomic sequence
+``DataUnit`` is a sequence-locked buffer made of an atomic sequence
 counter and the non-atomic payload.
 
 * ``store()`` increments the counter to an odd value, copies the payload, then

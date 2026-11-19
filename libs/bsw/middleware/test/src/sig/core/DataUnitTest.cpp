@@ -8,7 +8,7 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-#include "middleware/sig/core/MiddlewarePdu.h"
+#include "middleware/sig/core/DataUnit.h"
 
 #include <etl/array.h>
 #include <gmock/gmock.h>
@@ -34,7 +34,7 @@ struct HookAborted
 {};
 } // namespace
 
-class MiddlewarePduTest : public ::testing::Test
+class DataUnitTest : public ::testing::Test
 {
 public:
     using Buffer = etl::array<uint8_t, PDU_SIZE>;
@@ -69,11 +69,11 @@ protected:
     }
 
     NiceMock<concurrency::test::ConcurrencyMock> _concurrencyMock{};
-    MiddlewarePdu<PDU_SIZE> _pdu{};
+    DataUnit<PDU_SIZE> _pdu{};
     Buffer _buffer{};
 };
 
-TEST_F(MiddlewarePduTest, LoadBeforeFirstStoreReturnsAllBitsSetDataWithSequenceZero)
+TEST_F(DataUnitTest, LoadBeforeFirstStoreReturnsAllBitsSetDataWithSequenceZero)
 {
     _buffer.fill(0xDEU);
 
@@ -81,7 +81,7 @@ TEST_F(MiddlewarePduTest, LoadBeforeFirstStoreReturnsAllBitsSetDataWithSequenceZ
     EXPECT_THAT(_buffer, ::testing::Each(0xFFU));
 }
 
-TEST_F(MiddlewarePduTest, EachStoreAdvancesSequenceByTwoAndLoadReturnsLatestData)
+TEST_F(DataUnitTest, EachStoreAdvancesSequenceByTwoAndLoadReturnsLatestData)
 {
     for (uint8_t i = 1U; i <= 3U; ++i)
     {
@@ -94,7 +94,7 @@ TEST_F(MiddlewarePduTest, EachStoreAdvancesSequenceByTwoAndLoadReturnsLatestData
     }
 }
 
-TEST_F(MiddlewarePduTest, StoreAndUncontendedLoadUseTwoFencesEachAndNeverSpin)
+TEST_F(DataUnitTest, StoreAndUncontendedLoadUseTwoFencesEachAndNeverSpin)
 {
     _concurrencyMock.EXPECT_FENCE_CALLS(Exactly(4));
     _concurrencyMock.EXPECT_SPIN_CALLS(Exactly(0));
@@ -105,7 +105,7 @@ TEST_F(MiddlewarePduTest, StoreAndUncontendedLoadUseTwoFencesEachAndNeverSpin)
     _pdu.load(_buffer);
 }
 
-TEST_F(MiddlewarePduTest, LoadSpinsWhileWriteIsInProgress)
+TEST_F(DataUnitTest, LoadSpinsWhileWriteIsInProgress)
 {
     Buffer const data{1U, 2U, 3U, 4U};
     EXPECT_READER_TO_SPIN_DURING_STORE();
@@ -117,14 +117,14 @@ TEST_F(MiddlewarePduTest, LoadSpinsWhileWriteIsInProgress)
 }
 
 // Covers the unwinding edge of the retry loop, which gcov counts as a branch.
-TEST_F(MiddlewarePduTest, LoadPropagatesExceptionRaisedByFence)
+TEST_F(DataUnitTest, LoadPropagatesExceptionRaisedByFence)
 {
     EXPECT_CALL(_concurrencyMock, atomicThreadFence()).WillOnce(Throw(HookAborted{}));
 
     EXPECT_THROW(_pdu.load(_buffer), HookAborted);
 }
 
-TEST_F(MiddlewarePduTest, LoadRetriesWhenWriteOverlapsCopy)
+TEST_F(DataUnitTest, LoadRetriesWhenWriteOverlapsCopy)
 {
     Buffer const oldData{1U, 2U, 3U, 4U};
     Buffer const newData{5U, 6U, 7U, 8U};

@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include "middleware/sig/core/MiddlewarePdu.h"
+#include "middleware/sig/core/DataUnit.h"
 
 #include <etl/span.h>
 
@@ -57,7 +57,7 @@ struct PduAccess
  * \tparam Size size of the PDU in bytes.
  * \tparam Slot returns the PDU in shared memory.
  */
-template<size_t Size, MiddlewarePdu<Size>* (*Slot)()>
+template<size_t Size, DataUnit<Size>* (*Slot)()>
 struct PduSlotAccess
 {
     /** \brief Copies a consistent snapshot of the PDU into the first Size bytes of \p out. */
@@ -82,7 +82,7 @@ struct PduSlotAccess
 };
 
 /** \brief Returns the entry of the PDU table for the PDU \p id in the slot returned by \p Slot. */
-template<size_t Size, MiddlewarePdu<Size>* (*Slot)()>
+template<size_t Size, DataUnit<Size>* (*Slot)()>
 constexpr PduAccess makePduAccess(uint32_t const id)
 {
     return PduAccess{id, &PduSlotAccess<Size, Slot>::load, &PduSlotAccess<Size, Slot>::store};
