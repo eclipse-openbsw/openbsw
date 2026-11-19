@@ -16,29 +16,30 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <middleware/sig/core/MiddlewarePduBase.h>
+#include <middleware/sig/core/DataUnitBase.h>
 
 namespace middleware::sig::core
 {
+
 /**
- * \brief Fixed-size, sequence-locked PDU; see MiddlewarePduBase for the locking contract.
+ * \brief Fixed-size, sequence-locked PDU; see DataUnitBase for the locking contract.
  *
  * \tparam SIZE The size of the PDU in bytes.
  */
 template<size_t SIZE>
-class MiddlewarePdu : private MiddlewarePduBase
+class DataUnit : private DataUnitBase
 {
 public:
-    MiddlewarePdu() { data_.fill(etl::numeric_limits<uint8_t>::max()); }
+    DataUnit() { data_.fill(etl::numeric_limits<uint8_t>::max()); }
 
     void store(etl::span<uint8_t const, SIZE> const newData)
     {
-        MiddlewarePduBase::store(newData, data_);
+        DataUnitBase::store(newData, data_);
     }
 
     uintptr_t load(etl::span<uint8_t, SIZE> const buffer) const
     {
-        return MiddlewarePduBase::load(buffer, data_);
+        return DataUnitBase::load(buffer, data_);
     }
 
 private:

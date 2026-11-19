@@ -28,7 +28,7 @@ namespace middleware::sig::core
  * Thread safety: any number of readers, exactly one writer. load() spins while a write
  * is in progress.
  */
-class MiddlewarePduBase
+class DataUnitBase
 {
 protected:
     /**

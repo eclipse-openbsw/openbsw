@@ -8,7 +8,7 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-#include "middleware/sig/core/MiddlewarePdu.h"
+#include "middleware/sig/core/DataUnit.h"
 #include "middleware/sig/core/PduAccess.h"
 
 #include <etl/array.h>
@@ -26,11 +26,11 @@ namespace
 constexpr size_t PDU_SIZE = 4U;
 constexpr uint32_t PDU_ID = 77U;
 
-MiddlewarePdu<PDU_SIZE> firstSlot;
-MiddlewarePdu<PDU_SIZE> secondSlot;
-MiddlewarePdu<PDU_SIZE>* currentSlot = &firstSlot;
+DataUnit<PDU_SIZE> firstSlot;
+DataUnit<PDU_SIZE> secondSlot;
+DataUnit<PDU_SIZE>* currentSlot = &firstSlot;
 
-MiddlewarePdu<PDU_SIZE>* slot() { return currentSlot; }
+DataUnit<PDU_SIZE>* slot() { return currentSlot; }
 
 constexpr PduAccess ACCESS = makePduAccess<PDU_SIZE, &slot>(PDU_ID);
 
@@ -39,10 +39,10 @@ class PduSlotAccessTest : public ::testing::Test
 protected:
     void SetUp() override
     {
-        firstSlot.~MiddlewarePdu();
-        new (&firstSlot) MiddlewarePdu<PDU_SIZE>();
-        secondSlot.~MiddlewarePdu();
-        new (&secondSlot) MiddlewarePdu<PDU_SIZE>();
+        firstSlot.~DataUnit();
+        new (&firstSlot) DataUnit<PDU_SIZE>();
+        secondSlot.~DataUnit();
+        new (&secondSlot) DataUnit<PDU_SIZE>();
         currentSlot = &firstSlot;
     }
 

@@ -8,7 +8,7 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-#include <middleware/sig/core/MiddlewarePduBase.h>
+#include <middleware/sig/core/DataUnitBase.h>
 
 #include <etl/algorithm.h>
 #include <etl/platform.h>
@@ -22,7 +22,7 @@ namespace middleware::sig::core
 {
 
 __attribute__((no_sanitize("thread"))) void
-MiddlewarePduBase::store(etl::span<uint8_t const> const& src, etl::span<uint8_t> const& dst)
+DataUnitBase::store(etl::span<uint8_t const> const& src, etl::span<uint8_t> const& dst)
 {
     {
         ETL_MAYBE_UNUSED concurrency::ScopedCoreLock const lock{};
@@ -42,7 +42,7 @@ MiddlewarePduBase::store(etl::span<uint8_t const> const& src, etl::span<uint8_t>
 }
 
 uintptr_t
-MiddlewarePduBase::load(etl::span<uint8_t> const& dst, etl::span<uint8_t const> const& src) const
+DataUnitBase::load(etl::span<uint8_t> const& dst, etl::span<uint8_t const> const& src) const
 {
     uintptr_t lastSeqNumber{};
     while (!tryLoad(dst, src, lastSeqNumber))
@@ -52,7 +52,7 @@ MiddlewarePduBase::load(etl::span<uint8_t> const& dst, etl::span<uint8_t const> 
     return lastSeqNumber;
 }
 
-__attribute__((no_sanitize("thread"))) bool MiddlewarePduBase::tryLoad(
+__attribute__((no_sanitize("thread"))) bool DataUnitBase::tryLoad(
     etl::span<uint8_t> const& dst,
     etl::span<uint8_t const> const& src,
     uintptr_t& lastSeqNumber) const

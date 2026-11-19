@@ -12,7 +12,7 @@ target_link_libraries(middleware PUBLIC etl middlewareInterfaces)
 # Signal-based communication.
 add_library(
     middlewareSig
-    src/middleware/sig/core/MiddlewarePduBase.cpp
+    src/middleware/sig/core/DataUnitBase.cpp
     src/middleware/sig/core/PduBrokerConnectionBase.cpp
     src/middleware/sig/core/PhysicalSignalConversion.cpp)
 

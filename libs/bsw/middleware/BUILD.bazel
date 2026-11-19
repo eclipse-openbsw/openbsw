@@ -73,10 +73,10 @@ cc_library(
 filegroup(
     name = "middleware_sig_hdr_files",
     srcs = [
+        "include/middleware/sig/core/DataUnit.h",
+        "include/middleware/sig/core/DataUnitBase.h",
         "include/middleware/sig/core/IPduTxSink.h",
         "include/middleware/sig/core/IQualifier.h",
-        "include/middleware/sig/core/MiddlewarePdu.h",
-        "include/middleware/sig/core/MiddlewarePduBase.h",
         "include/middleware/sig/core/PduAccess.h",
         "include/middleware/sig/core/PduBrokerConnection.h",
         "include/middleware/sig/core/PduBrokerConnectionBase.h",
@@ -125,7 +125,7 @@ filegroup(
 filegroup(
     name = "middleware_sig_src_files",
     srcs = [
-        "src/middleware/sig/core/MiddlewarePduBase.cpp",
+        "src/middleware/sig/core/DataUnitBase.cpp",
         "src/middleware/sig/core/PduBrokerConnectionBase.cpp",
         "src/middleware/sig/core/PhysicalSignalConversion.cpp",
     ],
@@ -538,8 +538,8 @@ cc_test(
 )
 
 cc_test(
-    name = "middleware_sig_pdu_test",
-    srcs = ["test/src/sig/core/MiddlewarePduTest.cpp"],
+    name = "data_unit_test",
+    srcs = ["test/src/sig/core/DataUnitTest.cpp"],
     target_compatible_with = unit_test_only(),
     deps = [
         ":middleware_concurrency_mock",
