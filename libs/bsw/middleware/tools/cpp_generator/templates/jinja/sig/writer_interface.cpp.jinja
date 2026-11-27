@@ -20,6 +20,7 @@
 #include "middleware/sig/core/SignalCodec.h"
 #include "middleware/shm/PduDefinitions.h"
 #include "middleware/shm/QueueDefinitions.h"
+#include "middleware/svc/core/LoggerApi.h"
 {% if dataUnit.transmission is defined %}
 #include "middleware/{{ dataUnit.writer_cluster }}Cluster.h"
 {% endif %}
@@ -62,7 +63,14 @@ void {{ dataUnit.name }}Writer::triggerPduEvent()
 
 void {{ dataUnit.name }}Writer::cyclic()
 {
-    if (transmissionManager_.cyclic())
+    bool const scheduled = transmissionManager_.cyclic();
+    if (scheduled)
+    {
+        retryEnqueue_ = true;
+        retryAttempts_ = 0U;
+    }
+
+    if (retryEnqueue_)
     {
         queuePduId();
     }
@@ -71,12 +79,50 @@ void {{ dataUnit.name }}Writer::cyclic()
 void {{ dataUnit.name }}Writer::setActiveCondition(bool const active)
 {
     static_cast<void>(transmissionManager_.setActiveCondition(active));
+{% if not dataUnit.transmission.modeTrue.strategies and not dataUnit.transmission.modeFalse.strategies %}
+    retryEnqueue_ = false;
+    retryAttempts_ = 0U;
+{% elif not dataUnit.transmission.modeTrue.strategies %}
+    if (active)
+    {
+        retryEnqueue_ = false;
+        retryAttempts_ = 0U;
+    }
+{% elif not dataUnit.transmission.modeFalse.strategies %}
+    if (!active)
+    {
+        retryEnqueue_ = false;
+        retryAttempts_ = 0U;
+    }
+{% endif %}
 }
 
 void {{ dataUnit.name }}Writer::queuePduId()
 {
     middleware::shm::OutboundPduQueue::Sender sender{*middleware::shm::getOutboundPduQueue()};
-    static_cast<void>(sender.write(middleware::shm::PDU_ID_{{ dataUnit.name | upper }}));
+    const bool success = sender.write(middleware::shm::PDU_ID_{{ dataUnit.name | upper }});
+    if (!success)
+    {
+        ++retryAttempts_;
+        retryEnqueue_ = retryAttempts_ < maxEnqueueRetryAttempts_;
+        if (retryAttempts_ <= maxEnqueueRetryAttempts_)
+        {
+            const bool exhausted = retryAttempts_ == maxEnqueueRetryAttempts_;
+            middleware::logger::LogLevel const level = exhausted
+                ? middleware::logger::LogLevel::Error
+                : middleware::logger::LogLevel::Warning;
+            middleware::logger::logPduFailure(
+                level,
+                middleware::logger::Error::OutboundPduQueueFull,
+                middleware::shm::PDU_ID_{{ dataUnit.name | upper }});
+        }
+    }
+
+    else
+    {
+        retryEnqueue_ = false;
+        retryAttempts_ = 0U;
+    }
 }
 {% endif %}
 

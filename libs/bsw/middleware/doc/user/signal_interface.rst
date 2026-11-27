@@ -136,6 +136,7 @@ Each mode can be composed of one or more strategies:
        pdu_id: 123
        writer_cluster: Cluster0
        transmission:
+         enqueue_retry_attempts: 5
          modeFalse:
            strategies:
              - cyclic: {ms: 100}
@@ -146,7 +147,14 @@ Each mode can be composed of one or more strategies:
 ``modeFalse`` starts active; ``setActiveCondition(bool)`` switches modes and
 cancels the previous mode's pending work. An unchanged condition does not;
 inactive debounce timers remain frozen. An empty strategy list sends nothing.
+Entering to a no transmission mode also cancels pending outbound queue retries.
 
 All strategies run each tick; simultaneous requests produce one ID notification.
-If the outbound queue is full, transmission is retried. If it still cannot be sent,
-the ID is dropped and counted in its statistics.
+If the outbound queue is full, each failed enqueue attempt increments its
+lost-message statistic. The writer retries on subsequent ticks up to
+``enqueue_retry_attempts`` total attempts per scheduled send, including the first
+attempt. If another strategy schedules the PDU while a retry is pending, the
+requests coalesce and the attempt counter resets. The broker reads the latest
+committed payload from shared memory. Call ``commit()`` before the broker
+processes the PDU ID to make new values available
+for that send.
