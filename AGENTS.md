@@ -33,6 +33,15 @@ specifications, and feature discussions use the public
 [OpenBSW issue tracker](https://github.com/eclipse-openbsw/openbsw/issues);
 on a fork or mirror, confirm tracker operations target the intended repository.
 
+## Skills
+
+Task procedures live in `.agents/skills/<name>/SKILL.md`. Before starting a
+matching task, read the skill file and follow it.
+
+| Skill | Use when |
+| --- | --- |
+| [release](.agents/skills/release/SKILL.md) | Cutting a release or bugfix release, preparing release notes, version bumps, or tags |
+
 ## Project Decisions for AI-Assisted Contributions
 
 - Don't add `Co-authored-by` trailers or "Generated with/by ..." footers to commits, PRs, or repository content; follow the Eclipse [AI usage](https://www.eclipse.org/projects/handbook/#genai) and [disclosure](https://www.eclipse.org/projects/handbook/#genai-disclosure) guidance instead (no mandated "Assisted-by" format); draft and edit locally freely within an authorized task, but only open/update a PR or issue, push, comment, or merge on explicit request.
