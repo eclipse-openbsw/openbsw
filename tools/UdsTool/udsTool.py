@@ -44,6 +44,13 @@ def conn_params(func):
     )
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
+        can = kwargs.get("can", False)
+        eth = kwargs.get("eth", False)
+        if can == eth:
+            raise click.UsageError(
+                "Specify exactly one connection type: --can or --eth."
+            )
+
         if kwargs.get("can"):
             missing = [
                 option
@@ -64,7 +71,42 @@ def conn_params(func):
                 raise click.UsageError(
                     "Missing Ethernet option(s): " + ", ".join("--" + option for option in missing)
                 )
-        return func(*args, **kwargs)
+
+        connection_options = {
+            option: kwargs.pop(option, None)
+            for option in (
+                "can",
+                "canif",
+                "channel",
+                "txid",
+                "rxid",
+                "config",
+                "eth",
+                "host",
+                "ecu",
+                "source",
+                "doip",
+            )
+        }
+
+        def create_client():
+            if can:
+                return connection.createCanConnection(
+                    connection_options["canif"],
+                    connection_options["channel"],
+                    int(connection_options["txid"], 16),
+                    int(connection_options["rxid"], 16),
+                    connection_options["config"],
+                )
+            return connection.createEthConnection(
+                connection_options["host"],
+                connection_options["ecu"],
+                connection_options["source"],
+                connection_options["doip"],
+            )
+
+        return func(create_client, *args, **kwargs)
+
     return wrapper
 
 
@@ -72,17 +114,9 @@ def conn_params(func):
 @start.command(help="UDS service Read Data By Identifier (0x22)")
 @conn_params
 @click.option("--did", help="Data Identifier [hex]")
-def read(host, ecu, source, did, can, canif, eth, channel, txid, rxid, config, doip):
-    if can:
-        # Handle CAN connection
-        client = connection.createCanConnection(
-            canif, channel, int(txid, 16), int(rxid, 16), config
-        )
-        services.read(client, did)
-    elif eth:
-        # Handle Ethernet connection
-        client = connection.createEthConnection(host, ecu, source, doip)
-        services.read(client, did)
+def read(create_client, did):
+    client = create_client()
+    services.read(client, did)
 
 
 # UDS service Write Data By Identifier (0x2e)
@@ -90,19 +124,9 @@ def read(host, ecu, source, did, can, canif, eth, channel, txid, rxid, config, d
 @conn_params
 @click.option("--did", help="Data Identifier [hex]")
 @click.option("--data", help="Data to write")
-def write(
-    host, ecu, source, did, data, can, canif, eth, channel, txid, rxid, config, doip
-):
-    if can:
-        # Handle CAN connection
-        client = connection.createCanConnection(
-            canif, channel, int(txid, 16), int(rxid, 16), config
-        )
-        services.write(client, did, data=data)
-    elif eth:
-        # Handle Ethernet connection
-        client = connection.createEthConnection(host, ecu, source, doip)
-        services.write(client, did, data=data)
+def write(create_client, did, data):
+    client = create_client()
+    services.write(client, did, data=data)
 
 
 # UDS service Diagnostic Session Control (0x10)
@@ -112,17 +136,9 @@ def write(
     "--id",
     help="Session Identifier: [1: Default, 2: Programming, 3: Extended]",
 )
-def session(host, ecu, source, id, can, canif, eth, channel, txid, rxid, config, doip):
-    if can:
-        # Handle CAN connection
-        client = connection.createCanConnection(
-            canif, channel, int(txid, 16), int(rxid, 16), config
-        )
-        services.session(client, id)
-    elif eth:
-        # Handle Ethernet connection
-        client = connection.createEthConnection(host, ecu, source, doip)
-        services.session(client, id)
+def session(create_client, id):
+    client = create_client()
+    services.session(client, id)
 
 
 # UDS service Security Access (0x27)
@@ -130,19 +146,9 @@ def session(host, ecu, source, id, can, canif, eth, channel, txid, rxid, config,
 @conn_params
 @click.option("--level", type=int, help="Security Level to be unlocked")
 @click.option("--path", help="Shared key path for unlocking security")
-def security(
-    host, ecu, source, level, path, can, canif, eth, channel, txid, rxid, config, doip
-):
-    if can:
-        # Handle CAN connection
-        client = connection.createCanConnection(
-            canif, channel, int(txid, 16), int(rxid, 16), config
-        )
-        services.security(client, level, path)
-    elif eth:
-        # Handle Ethernet connection
-        client = connection.createEthConnection(host, ecu, source, doip)
-        services.security(client, level, path)
+def security(create_client, level, path):
+    client = create_client()
+    services.security(client, level, path)
 
 
 # UDS service Routine Control (0x31)
@@ -151,38 +157,18 @@ def security(
 @click.option("--type", help="Service subfunction")
 @click.option("--id", help="Subroutine identifier")
 @click.option("--data", help="Routine option record as hexadecimal bytes")
-def routine(
-    host, ecu, source, type, id, data, can, canif, eth, channel, txid, rxid, config, doip
-):
-    if can:
-        # Handle CAN connection
-        client = connection.createCanConnection(
-            canif, channel, int(txid, 16), int(rxid, 16), config
-        )
-        services.routine(client, id, type, data=data)
-    elif eth:
-        # Handle Ethernet connection
-        client = connection.createEthConnection(host, ecu, source, doip)
-        services.routine(client, id, type, data=data)
+def routine(create_client, type, id, data):
+    client = create_client()
+    services.routine(client, id, type, data=data)
 
 
 # UDS service Clear Diagnostic Information (0x14)
 @start.command(help="UDS service Clear Diagnostic Information (0x14)")
 @conn_params
 @click.option("--group-of-dtc", default="ffffff", show_default=True, help="Group of DTC [hex, 3 bytes]")
-def clear_diagnostic_information(
-    host, ecu, source, group_of_dtc, can, canif, eth, channel, txid, rxid, config, doip
-):
-    if can:
-        # Handle CAN connection
-        client = connection.createCanConnection(
-            canif, channel, int(txid, 16), int(rxid, 16), config
-        )
-        services.clearDiagnosticInformation(client, group_of_dtc)
-    elif eth:
-        # Handle Ethernet connection
-        client = connection.createEthConnection(host, ecu, source, doip)
-        services.clearDiagnosticInformation(client, group_of_dtc)
+def clear_diagnostic_information(create_client, group_of_dtc):
+    client = create_client()
+    services.clearDiagnosticInformation(client, group_of_dtc)
 
 
 # UDS service Read DTC Information (0x19)
@@ -194,8 +180,7 @@ def clear_diagnostic_information(
 @click.option("--dtc", help="DTC number [hex, 3 bytes], required for 04")
 @click.option("--snapshot-record-number", help="Snapshot record number [hex], required for 04")
 def read_dtc_information(
-    host, ecu, source, subfunction, status_mask, severity_mask, dtc,
-    snapshot_record_number, can, canif, eth, channel, txid, rxid, config, doip
+    create_client, subfunction, status_mask, severity_mask, dtc, snapshot_record_number
 ):
     try:
         subfunction_value = int(subfunction, 16)
@@ -230,22 +215,15 @@ def read_dtc_information(
         if not 0 <= number <= maximum:
             raise click.BadParameter("must be between 0 and {:X}".format(maximum), param_hint="--" + option)
 
-    if can:
-        # Handle CAN connection
-        client = connection.createCanConnection(
-            canif, channel, int(txid, 16), int(rxid, 16), config
-        )
-        services.readDtcInformation(
-            client, subfunction, status_mask, severity_mask=severity_mask,
-            dtc=dtc, snapshot_record_number=snapshot_record_number
-        )
-    elif eth:
-        # Handle Ethernet connection
-        client = connection.createEthConnection(host, ecu, source, doip)
-        services.readDtcInformation(
-            client, subfunction, status_mask, severity_mask=severity_mask,
-            dtc=dtc, snapshot_record_number=snapshot_record_number
-        )
+    client = create_client()
+    services.readDtcInformation(
+        client,
+        subfunction,
+        status_mask,
+        severity_mask=severity_mask,
+        dtc=dtc,
+        snapshot_record_number=snapshot_record_number,
+    )
 
 
 # UDS service Communication Control (0x28)
@@ -258,31 +236,13 @@ def read_dtc_information(
     help="Optional node identification number [hex], required for enhanced address information control types",
 )
 def communication_control(
-    host,
-    ecu,
-    source,
+    create_client,
     control_type,
     communication_type,
     node_id,
-    can,
-    canif,
-    eth,
-    channel,
-    txid,
-    rxid,
-    config,
-    doip,
 ):
-    if can:
-        # Handle CAN connection
-        client = connection.createCanConnection(
-            canif, channel, int(txid, 16), int(rxid, 16), config
-        )
-        services.communicationControl(client, control_type, communication_type, node_id)
-    elif eth:
-        # Handle Ethernet connection
-        client = connection.createEthConnection(host, ecu, source, doip)
-        services.communicationControl(client, control_type, communication_type, node_id)
+    client = create_client()
+    services.communicationControl(client, control_type, communication_type, node_id)
 
 
 # UDS service Tester Present (0x3e)
@@ -294,19 +254,9 @@ def communication_control(
     show_default=True,
     help="TesterPresent subfunction [hex]: 00 = positive response, 80 = suppress positive response",
 )
-def tester_present(
-    host, ecu, source, subfunction, can, canif, eth, channel, txid, rxid, config, doip
-):
-    if can:
-        # Handle CAN connection
-        client = connection.createCanConnection(
-            canif, channel, int(txid, 16), int(rxid, 16), config
-        )
-        services.testerPresent(client, subfunction)
-    elif eth:
-        # Handle Ethernet connection
-        client = connection.createEthConnection(host, ecu, source, doip)
-        services.testerPresent(client, subfunction)
+def tester_present(create_client, subfunction):
+    client = create_client()
+    services.testerPresent(client, subfunction)
 
 
 # UDS service Control DTC Setting (0x85)
@@ -314,38 +264,18 @@ def tester_present(
 @conn_params
 @click.option("--setting-type", required=True, help="DTC setting type [hex]")
 @click.option("--data", help="Optional DTC setting control option record as hexadecimal bytes")
-def control_dtc_setting(
-    host, ecu, source, setting_type, data, can, canif, eth, channel, txid, rxid, config, doip
-):
-    if can:
-        # Handle CAN connection
-        client = connection.createCanConnection(
-            canif, channel, int(txid, 16), int(rxid, 16), config
-        )
-        services.controlDtcSetting(client, setting_type, data)
-    elif eth:
-        # Handle Ethernet connection
-        client = connection.createEthConnection(host, ecu, source, doip)
-        services.controlDtcSetting(client, setting_type, data)
+def control_dtc_setting(create_client, setting_type, data):
+    client = create_client()
+    services.controlDtcSetting(client, setting_type, data)
 
 
 # UDS service ECU Reset (0x11)
 @start.command(help="UDS service ECU Reset (0x11)")
 @conn_params
 @click.option("--reset-type", required=True, help="Reset type [hex]")
-def reset(
-    host, ecu, source, reset_type, can, canif, eth, channel, txid, rxid, config, doip
-):
-    if can:
-        # Handle CAN connection
-        client = connection.createCanConnection(
-            canif, channel, int(txid, 16), int(rxid, 16), config
-        )
-        services.ecuReset(client, reset_type)
-    elif eth:
-        # Handle Ethernet connection
-        client = connection.createEthConnection(host, ecu, source, doip)
-        services.ecuReset(client, reset_type)
+def reset(create_client, reset_type):
+    client = create_client()
+    services.ecuReset(client, reset_type)
 
 
 # Enter raw command to send
@@ -353,31 +283,9 @@ def reset(
 @conn_params
 @click.option("--data", help="Diagnostic payload to be sent")
 @click.option("--path", help="Path to binary")
-def raw(
-    host,
-    ecu,
-    source,
-    data,
-    can,
-    canif,
-    eth,
-    channel,
-    txid,
-    rxid,
-    config,
-    doip,
-    path=None,
-):
-    if can:
-        # Handle CAN connection
-        client = connection.createCanConnection(
-            canif, channel, int(txid, 16), int(rxid, 16), config
-        )
-        rawCommand.raw(client, data, path)
-    elif eth:
-        # Handle Ethernet connection
-        client = connection.createEthConnection(host, ecu, source, doip)
-        rawCommand.raw(client, data, path)
+def raw(create_client, data, path=None):
+    client = create_client()
+    rawCommand.raw(client, data, path)
 
 
 if __name__ == "__main__":
