@@ -8,6 +8,7 @@ target_link_libraries(
         "-Wl,--whole-archive \"$<TARGET_FILE:bspMock>\" -Wl,--no-whole-archive"
         socketCanTransceiver
         bspMock
+        utilMock
         gtest_main)
 
 gtest_discover_tests(socketCanTransceiverTest

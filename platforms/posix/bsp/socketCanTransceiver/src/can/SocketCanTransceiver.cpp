@@ -18,6 +18,7 @@
 #include <sys/ioctl.h>
 #include <sys/socket.h>
 
+#include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <unistd.h>
@@ -85,7 +86,20 @@ ICanTransceiver::ErrorCode SocketCanTransceiver::open()
     {
         return ErrorCode::CAN_ERR_ILLEGAL_STATE;
     }
-    signalGuarded([this] { guardedOpen(); });
+    int error              = 0;
+    char const* failedStep = nullptr;
+    signalGuarded([this, &error, &failedStep] { failedStep = guardedOpen(error); });
+    if (failedStep != nullptr)
+    {
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): Logger API is variadic by design.
+        Logger::error(
+            CAN,
+            "[SocketCanTransceiver] Failed to %s (node=%s, error=%d)",
+            failedStep,
+            _config.name,
+            error);
+        return ErrorCode::CAN_ERR_INIT_FAILED;
+    }
     setState(State::OPEN);
     _writable.store(true);
     return ErrorCode::CAN_ERR_OK;
@@ -169,59 +183,43 @@ uint32_t SocketCanTransceiver::getBaudrate() const { return 500000U; }
 
 uint16_t SocketCanTransceiver::getHwQueueTimeout() const { return 1U; }
 
-void SocketCanTransceiver::run(int maxSentPerRun, int maxReceivedPerRun)
+char const* SocketCanTransceiver::guardedOpen(int& error)
 {
-    signalGuarded([this, maxSentPerRun, maxReceivedPerRun]
-                  { guardedRun(maxSentPerRun, maxReceivedPerRun); });
-}
-
-void SocketCanTransceiver::guardedOpen()
-{
-    // NOLINTBEGIN(cppcoreguidelines-pro-type-vararg): Logger API is variadic by design.
     char const* const name = _config.name;
-    int error              = 0;
     int const fd           = socket(PF_CAN, SOCK_RAW, CAN_RAW);
     if (fd < 0)
     {
-        Logger::error(
-            CAN, "[SocketCanTransceiver] Failed to create socket (node=%s, error=%d)", name, fd);
-        return;
+        error = errno;
+        return "create socket";
     }
 
     struct ifreq ifr;
     etl::strncpy(ifr.ifr_name, name, sizeof(ifr.ifr_name) / sizeof(ifr.ifr_name[0]));
-    error = ioctl(fd, SIOCGIFINDEX, &ifr);
-    if (error < 0)
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): POSIX ioctl arg type depends on request.
+    if (ioctl(fd, SIOCGIFINDEX, &ifr) < 0)
     {
-        Logger::error(
-            CAN, "[SocketCanTransceiver] Failed to ioctl socket (node=%s, error=%d)", name, error);
-        return;
+        error = errno;
+        ::close(fd);
+        return "ioctl socket";
     }
 
     if (_config.enableCanFd)
     {
         int const enable_canfd = 1;
-        error = setsockopt(fd, SOL_CAN_RAW, CAN_RAW_FD_FRAMES, &enable_canfd, sizeof(enable_canfd));
-        if (error < 0)
+        if (setsockopt(fd, SOL_CAN_RAW, CAN_RAW_FD_FRAMES, &enable_canfd, sizeof(enable_canfd)) < 0)
         {
-            Logger::error(
-                CAN,
-                "[SocketCanTransceiver] Failed to setsockopt socket (node=%s, error=%d)",
-                name,
-                error);
-            return;
+            error = errno;
+            ::close(fd);
+            return "setsockopt socket";
         }
     }
 
-    error = fcntl(fd, F_SETFL, O_NONBLOCK);
-    if (error < 0)
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): POSIX fcntl arg type depends on cmd.
+    if (fcntl(fd, F_SETFL, O_NONBLOCK) < 0)
     {
-        Logger::error(
-            CAN,
-            "[SocketCanTransceiver] Failed to switch to non-blocking mode (node=%s, error=%d)",
-            name,
-            error);
-        return;
+        error = errno;
+        ::close(fd);
+        return "switch to non-blocking mode";
     }
 
     struct sockaddr_can addr;
@@ -230,16 +228,15 @@ void SocketCanTransceiver::guardedOpen()
     addr.can_family  = AF_CAN;
     addr.can_ifindex = ifr.ifr_ifindex;
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): POSIX bind() requires sockaddr*
-    error            = bind(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr));
-    if (error < 0)
+    if (bind(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) < 0)
     {
-        Logger::error(
-            CAN, "[SocketCanTransceiver] Failed to bind socket (node=%s, error=%d)", name, error);
-        return;
+        error = errno;
+        ::close(fd);
+        return "bind socket";
     }
 
     _fileDescriptor = fd;
-    // NOLINTEND(cppcoreguidelines-pro-type-vararg)
+    return nullptr;
 }
 
 void SocketCanTransceiver::guardedClose()
@@ -248,8 +245,10 @@ void SocketCanTransceiver::guardedClose()
     _fileDescriptor = -1;
 }
 
-void SocketCanTransceiver::guardedRun(int maxSentPerRun, int maxReceivedPerRun)
+void SocketCanTransceiver::run(int maxSentPerRun, int maxReceivedPerRun)
 {
+    // Only the system calls are signal-masked: the listeners and the logger may enter the RTOS
+    // critical section, which must not happen while the RTOS port's signals are blocked.
     // MUTED condition does not affect the messages already in the write queue;
     // the idea is that once we confirmed that we had accepted the message for delivery,
     // we shall try to deliver it.
@@ -290,8 +289,10 @@ void SocketCanTransceiver::guardedRun(int maxSentPerRun, int maxReceivedPerRun)
         ::etl::mem_copy(canFrame.getPayload(), length, outFrame.data);
 
         // MTU selects the on-wire frame type: CAN_MTU for classical, CANFD_MTU for FD.
-        size_t const mtu           = sendAsFd ? CANFD_MTU : CAN_MTU;
-        ssize_t const bytesWritten = ::write(_fileDescriptor, &outFrame, mtu);
+        size_t const mtu     = sendAsFd ? CANFD_MTU : CAN_MTU;
+        ssize_t bytesWritten = 0;
+        signalGuarded([this, &outFrame, mtu, &bytesWritten]
+                      { bytesWritten = ::write(_fileDescriptor, &outFrame, mtu); });
         if (bytesWritten != static_cast<ssize_t>(mtu))
         {
             break;
@@ -311,7 +312,9 @@ void SocketCanTransceiver::guardedRun(int maxSentPerRun, int maxReceivedPerRun)
             reinterpret_cast<uint8_t*>(&inFrame),
             sizeof(inFrame),
             static_cast<uint8_t>(0));
-        ssize_t const bytesRead = ::read(_fileDescriptor, &inFrame, CANFD_MTU);
+        ssize_t bytesRead = 0;
+        signalGuarded([this, &inFrame, &bytesRead]
+                      { bytesRead = ::read(_fileDescriptor, &inFrame, CANFD_MTU); });
         if (bytesRead < 0)
         {
             break;
