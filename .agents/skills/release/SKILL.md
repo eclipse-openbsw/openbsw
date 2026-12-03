@@ -1,3 +1,8 @@
+---
+name: release
+description: Perform an Eclipse OpenBSW release following the project release process. Use when cutting a release (YYYY-MM), a bugfix release (YYYY-MM.NN), or preparing release notes, version bumps and tags.
+---
+
 <!--
  *******************************************************************************
   Copyright (c) 2026 BMW AG
@@ -9,11 +14,6 @@
   SPDX-License-Identifier: Apache-2.0
  *******************************************************************************
 -->
-
----
-name: release
-description: Perform an Eclipse OpenBSW release following the project release process. Use when cutting a release (YYYY-MM), a bugfix release (YYYY-MM.NN), or preparing release notes, version bumps and tags.
----
 
 # OpenBSW Release
 
