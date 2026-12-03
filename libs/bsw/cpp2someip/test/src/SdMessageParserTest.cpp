@@ -979,4 +979,38 @@ TEST_F(SdMessageParserTest, testOfferReceived_with_additionalSDCheck_false)
     EXPECT_EQ(0x11U, receivedService.proto);
 }
 
+TEST_F(SdMessageParserTest, testOffer_EntriesLengthCloseToMaxIsRejected)
+{
+    // clang-format off
+    uint8_t data[] = {
+        0xFF, 0xFF, 0x81, 0x00, // message id
+        0x00, 0x00, 0x00, 0x30, // length
+        0x00, 0x00, 0x00, 0x00, // request id
+        0x01, 0x01, 0x02, 0x00, // version, message type, return code
+        0x80, 0x00, 0x00, 0x00, // flags
+        // -- Entries --
+        0xFF, 0xFF, 0xFF, 0xFC, // entries length: 4 + length wraps to 0 on 32-bit size_t
+        0x01, 0x00, 0x00, 0x10, // type, options
+        0x12, 0x34, 0x00, 0x01, // service id, instance id
+        0x01, 0x01, 0x00, 0xFE, // major version, ttl
+        0x01, 0x02, 0x03, 0x04, // minor version
+        // -- Options --
+        0x00, 0x00, 0x00, 0x0C, // options length
+        0x00, 0x09, 0x04, 0x00, // length, type
+        0xC0, 0x00, 0x02, 0x01, // IP
+        0x00, 0x11, 0x11, 0x22, // proto UDP, Port
+    };
+    // clang-format on
+
+    SomeIpMessage message(data);
+
+    // The message must be dropped as malformed before any entry is evaluated: with wrapped
+    // length checks the option walker would read far beyond the datagram.
+    EXPECT_CALL(_pRegistry, rebootDetected(make_ip4(192U, 0U, 2U, 1U))).Times(1);
+    EXPECT_CALL(_pRegistry, interestedInService(_, _, _)).Times(0);
+    EXPECT_CALL(_pRegistry, offerReceived(_, _)).Times(0);
+
+    _pParser.handleMessage(message, IPEndpoint(make_ip4(192U, 0U, 2U, 1U), 30490U), false);
+}
+
 } // anonymous namespace

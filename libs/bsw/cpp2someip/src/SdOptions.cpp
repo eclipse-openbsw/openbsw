@@ -17,23 +17,36 @@ namespace someip
 {
 bool SdOptions::init(::etl::span<uint8_t const> const& payload, size_t const entriesLength)
 {
-    size_t const optionsLengthOffset = 8U + entriesLength;
-    if ((optionsLengthOffset + static_cast<uint16_t>(SdConstants::SD_OPTIONS_LENGTH_FIELD_LENGTH))
-        > payload.size())
+    constexpr size_t entriesOffset
+        = static_cast<size_t>(SdConstants::SD_ENTRIES_LENGTH_OFFSET)
+          + static_cast<size_t>(SdConstants::SD_ENTRIES_LENGTH_FIELD_LENGTH);
+    if (payload.size() < entriesOffset)
     {
         return false;
     }
-
+    // Options start after the entries, so we need to check that the payload is large enough to
+    // contain the entries.
+    if ((payload.size() - entriesOffset) < entriesLength)
+    {
+        return false;
+    }
+    // Options length field is located after the entries, so we need to check that the payload is
+    // large enough to contain it.
+    size_t const optionsLengthOffset = entriesOffset + entriesLength;
+    if ((payload.size() - static_cast<uint16_t>(SdConstants::SD_OPTIONS_LENGTH_FIELD_LENGTH))
+        < optionsLengthOffset)
+    {
+        return false;
+    }
+    // Read the options length field and check that the payload is large enough to contain the
+    // options.
     uint32_t const optionsLength = ::etl::be_uint32_t(&payload[optionsLengthOffset]);
-    if ((optionsLengthOffset + static_cast<uint16_t>(SdConstants::SD_OPTIONS_LENGTH_FIELD_LENGTH)
-         + optionsLength)
-        > payload.size())
-    {
-        return false;
-    }
-
     size_t const optionsPosition
         = optionsLengthOffset + static_cast<uint16_t>(SdConstants::SD_OPTIONS_LENGTH_FIELD_LENGTH);
+    if (payload.size() - optionsPosition < optionsLength)
+    {
+        return false;
+    }
 
     if (optionsPosition == payload.size())
     {
