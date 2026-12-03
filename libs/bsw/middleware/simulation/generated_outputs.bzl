@@ -28,6 +28,7 @@ GENERATED_OUTPUTS = [
     "include/generated_code/middleware/Cluster2Cluster.h",
     "include/generated_code/middleware/ClusterId.h",
     "include/generated_code/middleware/shm/Config.h",
+    "include/generated_code/middleware/sig/Datatypes.h",
     "include/generated_code/org/test/foo/FooCommon.h",
     "include/generated_code/org/test/foo/FooProxy.h",
     "include/generated_code/org/test/foo/FooSkeleton.h",

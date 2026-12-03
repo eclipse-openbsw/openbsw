@@ -25,9 +25,9 @@ and returns all decoded signals together.
 PDU Configuration
 -----------------
 
-Each configured signal specifies its C++ type and bit
-length. Only ``BigEndian`` byte order and ``MSB-first`` bit ordering
-is supported at the moment.
+Each configured signal names a datatype, and the datatype defines the C++
+type and the bit length. Only ``BigEndian`` byte order and ``MSB-first`` bit
+ordering is supported at the moment.
 
 ``pdu_id`` is an optional, unique deployment value (``uint32_t``) under which a
 PDU is announced to the PDU broker. A PDU without ``pdu_id`` is not
@@ -51,49 +51,62 @@ must be between 1 and 255.
          writer: example/signal/SamplePduWriter.h
        signals:
          - name: checksum
-           type: uint8_t
-           bit_length: 8
+           datatype: uint8_t
          - name: value
-           type: uint8_t
-           bit_length: 8
+           datatype: uint8_t
 
 Supported datatypes
 -------------------
 
-The following signal kinds are supported:
+The C++ types ``uint8_t``, ``uint16_t``, ``uint32_t``, ``uint64_t`` and ``bool``
+are built-in datatypes with their natural bit length (8, 16, 32, 64 and 1). Their
+names are reserved. Every other datatype is declared in the top-level
+``datatypes`` list of the deployment and shared by all PDUs:
+
+.. code-block:: yaml
+
+   datatypes:
+     - name: UInt12
+       kind: integer
+       type: uint16_t
+       bit_length: 12
+
+The following kinds are supported:
 
 .. list-table::
    :header-rows: 1
    :widths: 18 32 50
 
-   * - Kind
-     - ``type``
-     - Generated member
-   * - Unsigned integer
-     - ``uint8_t``, ``uint16_t``, ``uint32_t``, ``uint64_t``
-     - A member of that type. ``bit_length`` must not exceed the width of the
-       type.
-   * - Boolean
-     - ``bool``
-     - A single-bit flag (``bit_length: 1``).
-   * - Byte/word array
-     - ``array`` plus ``element_type``
-     - ``etl::array<element_type, bit_length / element width>``. The element order of the PDU
-       is preserved; elements are not byte-swapped.
-   * - Enum
-     - Name of an entry in the PDU's ``enums``
-     - A scoped ``enum class`` with the configured underlying type.
-   * - Bitset
-     - Name of an entry in the PDU's ``bitsets``
-     - A generated class with one ``test<Name>()`` accessor per named bit.
+   * - ``kind``
+     - Fields
+     - Generated signal member
+   * - ``integer``
+     - ``type`` (``uint8_t`` to ``uint64_t``), ``bit_length``, optional ``phy_translation``
+     - A member of ``type``. ``bit_length`` must not exceed the width of the type.
+   * - ``array``
+     - ``element_type``, ``length``
+     - ``etl::array<element_type, length>``. Its bit length is ``length`` times the element
+       width. The element order of the PDU is preserved; elements are not byte-swapped.
+   * - ``enum``
+     - ``type``, ``bit_length``, ``parameters``, optional ``namespace``
+     - A scoped ``enum class`` with the configured underlying type. Every value must fit in
+       ``bit_length`` bits.
+   * - ``bitset``
+     - ``type``, ``bit_length``, ``bits``, optional ``namespace``
+     - A generated class with one ``test<Name>()`` accessor per named bit. Every bit position
+       must be below ``bit_length``.
+
+Enum and bitset datatypes are generated into
+``middleware/sig/Datatypes.h``, which the PDU headers include. They live in the
+``namespace`` of the datatype, ``middleware::sig`` by default.
 
 Signed integers and floating-point types are not supported.
 
-Generation rejects signals that exceed the payload, arrays with partial
-elements, booleans wider than one bit, and unknown named types. Enum and bitset
-signal widths must fit their unsigned underlying type and contain every
-declared value or bit. Reader and common headers are required; mock generation
-also requires ``headers.reader_mock``.
+Generation rejects signals that exceed the payload, booleans wider than one
+bit, and unknown named types. Enum and bitset signal widths must fit their
+unsigned underlying type and contain every declared value or bit. Reader and
+common headers are required; mock generation also requires
+``headers.reader_mock``.
 
 Enum signals are converted with a plain ``static_cast``. The raw value is not
 checked against the declared enumerators, so a received value that is not
@@ -102,22 +115,30 @@ listed still yields an ``enum class`` object holding that number.
 Phy translation of signals
 --------------------------
 
-An unsigned integer signal can carry an optional ``phy_translation`` that maps
+An ``integer`` datatype can carry an optional ``phy_translation`` that maps
 the raw value to a physical value::
 
    physical = raw * scaling_factor + offset
 
 .. code-block:: yaml
 
-   signals:
-     - name: temperature
+   datatypes:
+     - name: Temperature
+       kind: integer
        type: uint16_t
        bit_length: 12
        phy_translation:
          offset: -40.0
          scaling_factor: 0.1
 
-For every such signal the generated PDU struct gets a method
+   pdus:
+     - name: SamplePdu
+       # ...
+       signals:
+         - name: temperature
+           datatype: Temperature
+
+For every signal whose datatype has a ``phy_translation`` the generated PDU struct gets a method
 ``<signalName>ToPhysical()`` that returns a ``double``:
 
 .. code-block:: cpp
@@ -153,7 +174,7 @@ for unsigned integer signals, not for arrays, enums or bitsets.
 Signal Bit Mapping
 ------------------
 
-``bit_length`` is the number of bits in the signal.
+The ``bit_length`` of a signal's datatype is the number of bits in the signal.
 Lengths are compile-time inputs to the generated read and write operations.
 
 In a big-endian pdu, the most significant byte comes first as well as the
