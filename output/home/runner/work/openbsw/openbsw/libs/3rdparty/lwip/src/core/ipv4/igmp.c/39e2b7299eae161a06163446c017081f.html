@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" integrity="sha384-BVYiiSIFeK1dGmJRAkycuHAHRg32OmUcww7on3RYdg4Va+PmSTsz/K68vbdEjh4u" crossorigin="anonymous">
+    <link rel="stylesheet" href="../../../../../../../../../../../../static/css/style.css" />
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js" integrity="sha384-Tc5IQib027qvyjSMfHjOMaLkfuWVxZxUPnCJA7l2mCWNIpG9mGCD8wGNIcPD7Txa" crossorigin="anonymous"></script>
+
+    <title>Symbol - puncover</title>
+    
+</head>
+<body>
+    <div class="container" id="content">
+        <div class="page-header">
+            <nav class="navbar navbar-default" role="navigation">
+              <div class="container-fluid">
+                <div class="navbar-header">
+                  <a class="navbar-brand" href="../../../../../../../../../../../../index.html">
+                    Puncover
+                  </a>
+                </div>
+              </div>
+            </nav>
+          
+        </div>
+        <div id="inner_content">
+        
+    
+    <ol class="breadcrumb folders">
+        
+        <li><a href="../../../../../../../../../../../../home.html">home</a></li>
+        
+        <li><a href="../../../../../../../../../../../runner.html">runner</a></li>
+        
+        <li><a href="../../../../../../../../../../work.html">work</a></li>
+        
+        <li><a href="../../../../../../../../../openbsw.html">openbsw</a></li>
+        
+        <li><a href="../../../../../../../../openbsw.html">openbsw</a></li>
+        
+        <li><a href="../../../../../../../libs.html">libs</a></li>
+        
+        <li><a href="../../../../../../3rdparty.html">3rdparty</a></li>
+        
+        <li><a href="../../../../../lwip.html">lwip</a></li>
+        
+        <li><a href="../../../../src.html">src</a></li>
+        
+        <li><a href="../../../core.html">core</a></li>
+        
+        <li ><a href="../../ipv4.html">ipv4</a>
+            </li>
+
+        
+        <li class="active"><a href="../igmp.c.html">igmp.c</a>:323
+            </li>
+        
+    </ol>
+
+
+    <table class="table table-condensed">
+        <tbody>
+            <tr>
+                <th>Function</th>
+                <td colspan="5">
+                    <span class="icon-function">igmp_input</span>
+                </td>
+            </tr>
+
+            <tr>
+                <th rowspan="2"></th>
+                <th>Address</th>
+                <th>Remarks</th>
+                <th>Stack</th>
+                <th>Code</th>
+                <th>Static</th>
+            </tr>
+            <tr>
+                <td>0x000311c4</td>
+                <td>
+    <span class="label label-success">x-module</span>
+    
+</td>
+                <td>24 (static)</td>
+                <td>336</td>
+                <td></td>
+            </tr>
+
+            <tr>
+                <th>Callers (1)</th>
+                <td colspan="5">
+                
+                    <a href="../ip4.c/17641b681261fdfd4309a84b5ab2c56e.html">ip4_input (788)</a>
+                    
+                
+                </td>
+            </tr>
+            <tr>
+                <th>
+                    Callees (3,
+                            <span title="sum of used bytes by all callees">
+                            Σ=84
+                            </span>
+                        )
+                    
+                </th>
+                <td colspan="5">
+                
+                    <a href="../../inet_chksum.c/d48648d688dbe12b30cae8af356fab3b.html">inet_chksum (12)</a>
+                    
+                        ,
+                    
+                
+                    <a href="../../pbuf.c/9b6fd2596874539050b4147be9634d35.html">pbuf_free (8)</a>
+                    
+                        ,
+                    
+                
+                    <a href="./3107f22c018171aaf96d6060639a2212.html">igmp_delaying_member (64)</a>
+                    
+                
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    
+    <pre><a href="./aff13d956689b929774ac88086d60fdf.html">igmp_lookfor_group (20)</a></pre>
+    
+
+    <pre>
+
+    igmp_input():
+
+       311c4:	e92d 41f0 	stmdb	sp!, {r4, r5, r6, r7, r8, lr}
+
+       311c8:	4d50      	ldr	r5, [pc, #320]	@ (3130c <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x148>)
+
+       311ca:	460e      	mov	r6, r1
+
+       311cc:	f8d5 30c4 	ldr.w	r3, [r5, #196]	@ 0xc4
+
+       311d0:	8941      	ldrh	r1, [r0, #10]
+
+       311d2:	3301      	adds	r3, #1
+
+       311d4:	2907      	cmp	r1, #7
+
+       311d6:	f8c5 30c4 	str.w	r3, [r5, #196]	@ 0xc4
+
+       311da:	d922      	bls.n	31222 <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x5e>
+
+       311dc:	f8d0 8004 	ldr.w	r8, [r0, #4]
+
+       311e0:	4604      	mov	r4, r0
+
+       311e2:	4640      	mov	r0, r8
+
+       311e4:	4617      	mov	r7, r2
+
+       311e6:	f000 fdeb 	bl	31dc0 <<a href="../../inet_chksum.c/d48648d688dbe12b30cae8af356fab3b.html">inet_chksum</a>>
+
+       311ea:	2800      	cmp	r0, #0
+
+       311ec:	d156      	bne.n	3129c <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0xd8>
+
+    igmp_lookfor_group():
+
+       311ee:	6b71      	ldr	r1, [r6, #52]	@ 0x34
+
+       311f0:	b361      	cbz	r1, 3124c <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x88>
+
+       311f2:	6838      	ldr	r0, [r7, #0]
+
+       311f4:	460b      	mov	r3, r1
+
+       311f6:	e001      	b.n	311fc <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x38>
+
+       311f8:	681b      	ldr	r3, [r3, #0]
+
+       311fa:	b33b      	cbz	r3, 3124c <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x88>
+
+       311fc:	685a      	ldr	r2, [r3, #4]
+
+       311fe:	4282      	cmp	r2, r0
+
+       31200:	d1fa      	bne.n	311f8 <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x34>
+
+    igmp_input():
+
+       31202:	f898 2000 	ldrb.w	r2, [r8]
+
+       31206:	2a11      	cmp	r2, #17
+
+       31208:	d029      	beq.n	3125e <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x9a>
+
+       3120a:	2a16      	cmp	r2, #22
+
+       3120c:	d012      	beq.n	31234 <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x70>
+
+       3120e:	f8d5 30d8 	ldr.w	r3, [r5, #216]	@ 0xd8
+
+       31212:	3301      	adds	r3, #1
+
+       31214:	f8c5 30d8 	str.w	r3, [r5, #216]	@ 0xd8
+
+       31218:	4620      	mov	r0, r4
+
+       3121a:	e8bd 41f0 	ldmia.w	sp!, {r4, r5, r6, r7, r8, lr}
+
+       3121e:	f7f9 bb23 	b.w	2a868 <<a href="../../pbuf.c/9b6fd2596874539050b4147be9634d35.html">pbuf_free</a>>
+
+       31222:	f7f9 fb21 	bl	2a868 <<a href="../../pbuf.c/9b6fd2596874539050b4147be9634d35.html">pbuf_free</a>>
+
+       31226:	f8d5 30d0 	ldr.w	r3, [r5, #208]	@ 0xd0
+
+       3122a:	3301      	adds	r3, #1
+
+       3122c:	f8c5 30d0 	str.w	r3, [r5, #208]	@ 0xd0
+
+       31230:	e8bd 81f0 	ldmia.w	sp!, {r4, r5, r6, r7, r8, pc}
+
+       31234:	f8d5 20e8 	ldr.w	r2, [r5, #232]	@ 0xe8
+
+       31238:	3201      	adds	r2, #1
+
+       3123a:	f8c5 20e8 	str.w	r2, [r5, #232]	@ 0xe8
+
+       3123e:	7a5a      	ldrb	r2, [r3, #9]
+
+       31240:	2a01      	cmp	r2, #1
+
+       31242:	d1e9      	bne.n	31218 <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x54>
+
+       31244:	f44f 7200 	mov.w	r2, #512	@ 0x200
+
+       31248:	609a      	str	r2, [r3, #8]
+
+       3124a:	e7e5      	b.n	31218 <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x54>
+
+       3124c:	4620      	mov	r0, r4
+
+       3124e:	f7f9 fb0b 	bl	2a868 <<a href="../../pbuf.c/9b6fd2596874539050b4147be9634d35.html">pbuf_free</a>>
+
+       31252:	f8d5 30c8 	ldr.w	r3, [r5, #200]	@ 0xc8
+
+       31256:	3301      	adds	r3, #1
+
+       31258:	f8c5 30c8 	str.w	r3, [r5, #200]	@ 0xc8
+
+       3125c:	e7e8      	b.n	31230 <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x6c>
+
+       3125e:	f898 7005 	ldrb.w	r7, [r8, #5]
+
+       31262:	f898 2004 	ldrb.w	r2, [r8, #4]
+
+       31266:	f898 c006 	ldrb.w	ip, [r8, #6]
+
+       3126a:	ea42 2207 	orr.w	r2, r2, r7, lsl #8
+
+       3126e:	4f28      	ldr	r7, [pc, #160]	@ (31310 <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x14c>)
+
+       31270:	683f      	ldr	r7, [r7, #0]
+
+       31272:	ea42 420c 	orr.w	r2, r2, ip, lsl #16
+
+       31276:	f898 c007 	ldrb.w	ip, [r8, #7]
+
+       3127a:	42b8      	cmp	r0, r7
+
+       3127c:	ea42 620c 	orr.w	r2, r2, ip, lsl #24
+
+       31280:	d016      	beq.n	312b0 <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0xec>
+
+       31282:	2a00      	cmp	r2, #0
+
+       31284:	d0c3      	beq.n	3120e <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x4a>
+
+       31286:	f8d5 20e0 	ldr.w	r2, [r5, #224]	@ 0xe0
+
+       3128a:	3201      	adds	r2, #1
+
+       3128c:	f8c5 20e0 	str.w	r2, [r5, #224]	@ 0xe0
+
+       31290:	f898 1001 	ldrb.w	r1, [r8, #1]
+
+       31294:	4618      	mov	r0, r3
+
+       31296:	f7ff feb1 	bl	30ffc <<a href="./3107f22c018171aaf96d6060639a2212.html">igmp_delaying_member</a>>
+
+       3129a:	e7bd      	b.n	31218 <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x54>
+
+       3129c:	4620      	mov	r0, r4
+
+       3129e:	f7f9 fae3 	bl	2a868 <<a href="../../pbuf.c/9b6fd2596874539050b4147be9634d35.html">pbuf_free</a>>
+
+       312a2:	f8d5 30cc 	ldr.w	r3, [r5, #204]	@ 0xcc
+
+       312a6:	3301      	adds	r3, #1
+
+       312a8:	f8c5 30cc 	str.w	r3, [r5, #204]	@ 0xcc
+
+       312ac:	e8bd 81f0 	ldmia.w	sp!, {r4, r5, r6, r7, r8, pc}
+
+       312b0:	b9da      	cbnz	r2, 312ea <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x126>
+
+       312b2:	f898 3001 	ldrb.w	r3, [r8, #1]
+
+       312b6:	bb1b      	cbnz	r3, 31300 <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x13c>
+
+       312b8:	f8d5 30dc 	ldr.w	r3, [r5, #220]	@ 0xdc
+
+       312bc:	3301      	adds	r3, #1
+
+       312be:	f8c5 30dc 	str.w	r3, [r5, #220]	@ 0xdc
+
+       312c2:	230a      	movs	r3, #10
+
+       312c4:	f888 3001 	strb.w	r3, [r8, #1]
+
+       312c8:	6b71      	ldr	r1, [r6, #52]	@ 0x34
+
+       312ca:	2900      	cmp	r1, #0
+
+       312cc:	d0a4      	beq.n	31218 <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x54>
+
+       312ce:	680d      	ldr	r5, [r1, #0]
+
+       312d0:	2d00      	cmp	r5, #0
+
+       312d2:	d0a1      	beq.n	31218 <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x54>
+
+       312d4:	4628      	mov	r0, r5
+
+       312d6:	f898 1001 	ldrb.w	r1, [r8, #1]
+
+       312da:	f7ff fe8f 	bl	30ffc <<a href="./3107f22c018171aaf96d6060639a2212.html">igmp_delaying_member</a>>
+
+       312de:	682d      	ldr	r5, [r5, #0]
+
+       312e0:	2d00      	cmp	r5, #0
+
+       312e2:	d1f7      	bne.n	312d4 <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x110>
+
+       312e4:	e798      	b.n	31218 <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x54>
+
+    igmp_lookfor_group():
+
+       312e6:	6809      	ldr	r1, [r1, #0]
+
+       312e8:	b121      	cbz	r1, 312f4 <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x130>
+
+       312ea:	684b      	ldr	r3, [r1, #4]
+
+       312ec:	4293      	cmp	r3, r2
+
+       312ee:	d1fa      	bne.n	312e6 <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x122>
+
+       312f0:	460b      	mov	r3, r1
+
+       312f2:	e7c8      	b.n	31286 <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0xc2>
+
+    igmp_input():
+
+       312f4:	f8d5 30c8 	ldr.w	r3, [r5, #200]	@ 0xc8
+
+       312f8:	3301      	adds	r3, #1
+
+       312fa:	f8c5 30c8 	str.w	r3, [r5, #200]	@ 0xc8
+
+       312fe:	e78b      	b.n	31218 <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x54>
+
+       31300:	f8d5 30e4 	ldr.w	r3, [r5, #228]	@ 0xe4
+
+       31304:	3301      	adds	r3, #1
+
+       31306:	f8c5 30e4 	str.w	r3, [r5, #228]	@ 0xe4
+
+       3130a:	e7e0      	b.n	312ce <<a href="./39e2b7299eae161a06163446c017081f.html">igmp_input</a>+0x10a>
+
+       3130c:	1ffe473c 	.word	0x1ffe473c
+
+       31310:	1ffe5558 	.word	0x1ffe5558
+
+    </pre>
+
+    
+    <pre><a href="./810438bd11bef8506c7430d8e504a5ca.html">igmp_joingroup_netif (188)</a></pre>
+    
+
+    
+        <h1>Stack Worst-Case Scenarios</h1>
+        
+        <table class="table table-bordered table-hover table-condensed">
+        <thead>
+            <tr>
+                <th rowspan="2">#</th>
+                <th colspan="2" style="text-align: center">Stack</th>
+                <th colspan="2" style="text-align: center">Code</th>
+                <th rowspan="2" width="100%">Name</th>
+            </tr>
+            <tr>
+                <th class="col_size">&sum; = 176</th>
+                <th class="col_size"></th>
+                <th class="col_size">&sum;= 348</th>
+                <th class="col_size"></th>
+            </tr>
+        </thead>
+        <tbody>
+        
+            <tr>
+                <th>1</th>
+                <td class="col_size">
+                    
+                    176
+                    
+                    
+                </td>
+                <td class="col_size">
+            
+                48 
+            
+                </td>
+                <td class="col_size">
+                    
+                    
+                    348
+                    
+                    
+                </td>
+                <td class="col_size">68</td>
+                <td><a href="../../../../../../bsw/util/src/util/logger/Logger.cpp/d658d7c78dcca1ca01e61ef198b3eeaa.html" class="icon-function">util::logger::Logger::doLog(unsigned char, util::logger::Level, char const*, std::__va_list)</a></td>
+            </tr>
+        
+            <tr>
+                <th>2</th>
+                <td class="col_size">
+                    
+                    128
+                    
+                    
+                </td>
+                <td class="col_size">
+            
+                24 
+            
+                </td>
+                <td class="col_size">
+                    
+                    
+                    280
+                    
+                    
+                </td>
+                <td class="col_size">100</td>
+                <td><a href="../../../../../../../executables/referenceApp/application/src/logger/logger.cpp/98866fb3d81ee8db78cbfd1e2dfd931d.html" class="icon-function">log_lwipInfo</a></td>
+            </tr>
+        
+            <tr>
+                <th>3</th>
+                <td class="col_size">
+                    
+                    104
+                    
+                    
+                </td>
+                <td class="col_size">
+            
+                16 
+            
+                </td>
+                <td class="col_size">
+                    
+                    
+                    180
+                    
+                    
+                </td>
+                <td class="col_size">60</td>
+                <td><a href="../../memp.c/39d50c52143357af896630c36b8c515f.html" class="icon-function">memp_free</a></td>
+            </tr>
+        
+            <tr>
+                <th>4</th>
+                <td class="col_size">
+                    
+                    
+                </td>
+                <td class="col_size">
+            
+                </td>
+                <td class="col_size">
+                    
+                    
+                    120
+                    
+                    
+                </td>
+                <td class="col_size">112</td>
+                <td><a href="../../pbuf.c/9b6fd2596874539050b4147be9634d35.html" class="icon-function">pbuf_free</a></td>
+            </tr>
+        
+            <tr>
+                <th>5</th>
+                <td class="col_size">
+                    
+                    
+                </td>
+                <td class="col_size">
+            
+                </td>
+                <td class="col_size">
+                    
+                </td>
+                <td class="col_size">8</td>
+                <td><a href="../../pbuf.c/9b6fd2596874539050b4147be9634d35.html" class="icon-function">pbuf_free</a></td>
+            </tr>
+        
+        </tbody>
+        
+        <tfoot>
+            <tr>
+                <th></th>
+                <th class="col_size">88
+                </th>
+                <th></th>
+                <th></th>
+                <th></th>
+                <th></th>
+            </tr>
+        </tfoot>
+        
+    </table>
+        
+        
+        <table class="table table-bordered table-hover table-condensed">
+        <thead>
+            <tr>
+                <th rowspan="2">#</th>
+                <th colspan="2" style="text-align: center">Stack</th>
+                <th colspan="2" style="text-align: center">Code</th>
+                <th rowspan="2" width="100%">Name</th>
+            </tr>
+            <tr>
+                <th class="col_size">&sum; = 88</th>
+                <th class="col_size"></th>
+                <th class="col_size">&sum;= 1,348</th>
+                <th class="col_size"></th>
+            </tr>
+        </thead>
+        <tbody>
+        
+            <tr>
+                <th>1</th>
+                <td class="col_size">
+                    
+                    88
+                    
+                    
+                </td>
+                <td class="col_size">
+            
+                24 
+            
+                </td>
+                <td class="col_size">
+                    
+                    
+                    1,348
+                    
+                    
+                </td>
+                <td class="col_size">336</td>
+                <td><a href="./39e2b7299eae161a06163446c017081f.html" class="icon-function">igmp_input</a></td>
+            </tr>
+        
+            <tr>
+                <th>2</th>
+                <td class="col_size">
+                    
+                    64
+                    
+                    
+                </td>
+                <td class="col_size">
+            
+                40 
+            
+                </td>
+                <td class="col_size">
+                    
+                    
+                    1,012
+                    
+                    
+                </td>
+                <td class="col_size">788</td>
+                <td><a href="../ip4.c/17641b681261fdfd4309a84b5ab2c56e.html" class="icon-function">ip4_input</a></td>
+            </tr>
+        
+            <tr>
+                <th>3</th>
+                <td class="col_size">
+                </td>
+                <td class="col_size">
+            
+                24 
+            
+                </td>
+                <td class="col_size">
+                    
+                </td>
+                <td class="col_size">224</td>
+                <td><a href="../../../netif/ethernet.c/e2fa4588adea7f5422e68cfb57168248.html" class="icon-function">ethernet_input</a></td>
+            </tr>
+        
+        </tbody>
+        
+    </table>
+        
+    
+
+
+        </div>
+    <div id="page-footer">
+        <hr>
+        
+            brought to you with 💖
+            by <a href="https://twitter.com/hbehrens">Heiko Behrens</a>
+            <span class="secondary">– MIT license, copyright © 2014-2026</span>
+        
+    </div>
+    </div>
+</body>
+</html>
