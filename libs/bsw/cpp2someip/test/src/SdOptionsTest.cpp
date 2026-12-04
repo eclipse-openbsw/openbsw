@@ -79,4 +79,39 @@ TEST(SdOptions, PayloadTooSmall)
     data[27] = 0xCC;
     EXPECT_FALSE(options.init(data, 0x10));
 }
+
+TEST(SdOptions, EntriesLengthWrapAroundIsRejected)
+{
+    // clang-format off
+    uint8_t const data[] = {
+        0x80,0x00,0x00,0x00, // flags
+        0x00,0x00,0x00,0x04, // read as options length if 8 + entriesLength wraps to 4
+        0x00,0x00,0x00,0x00,
+        0x00,0x00,0x00,0x00
+    };
+    // clang-format on
+
+    SdOptions options;
+    // On 32-bit targets an entries length of 0xFFFFFFFC wraps 8 + entriesLength to 4; emulate
+    // the same wrap with the host size_t.
+    EXPECT_FALSE(options.init(data, static_cast<size_t>(0U) - 4U));
+    EXPECT_FALSE(options.init(data, 0xFFFFFFFCU));
+    EXPECT_TRUE(options.getOptionsData().empty());
+}
+
+TEST(SdOptions, OptionsLengthExceedingPayloadIsRejected)
+{
+    // clang-format off
+    uint8_t const data[] = {
+        0x80,0x00,0x00,0x00, // flags
+        0x00,0x00,0x00,0x00, // entries length
+        0xFF,0xFF,0xFF,0xFC, // options length
+        0x00,0x00,0x00,0x00
+    };
+    // clang-format on
+
+    SdOptions options;
+    EXPECT_FALSE(options.init(data, 0U));
+    EXPECT_TRUE(options.getOptionsData().empty());
+}
 } // anonymous namespace
