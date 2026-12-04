@@ -307,4 +307,62 @@ TEST_F(TpReceiverTest, incomplete_header)
     receiver.stop();
 }
 
+/**
+ * Make sure a segment with an offset that would wrap around a 32-bit size_t when added to the
+ * header and chunk length is rejected and does not touch memory outside the buffer.
+ */
+TEST_F(TpReceiverTest, payload_offset_wrap_around_rejected)
+{
+    size_t const chunkLength = TP_PAYLOAD_MAX_SIZE;
+
+    ::etl::array<uint8_t, TOTAL_MAX_TP_PAYLOAD_SIZE + SomeIpConstants::HEADER_LENGTH + 32U>
+        storage{};
+    ::etl::span<uint8_t> const buffer(&storage[16U], TOTAL_MAX_TP_PAYLOAD_SIZE + 16U);
+    TestTpReceiver receiver(buffer);
+
+    // 0x100000000 - 0x100 => offset + 16 + chunkLength wraps to a small value on 32-bit targets
+    setupMessage(_buffer, 0xFFFFFF00U, chunkLength, false);
+    receiver.start(_channel, _message, _listener);
+
+    TpReceiver::TpResult result = receiver.receive(_channel, _message, 1U);
+    EXPECT_EQ(TpReceiver::TpResult::TP_ERROR, result);
+
+    setupMessage(_buffer, 0xFFFFFFF0U, 0U, false);
+    result = receiver.receive(_channel, _message, 2U);
+    EXPECT_EQ(TpReceiver::TpResult::TP_ERROR, result);
+
+    for (size_t i = 0U; i < 16U; ++i)
+    {
+        EXPECT_EQ(0U, storage[i]);
+        EXPECT_EQ(0U, storage[storage.size() - 1U - i]);
+    }
+
+    EXPECT_TRUE(receiver.isActive());
+    receiver.stop();
+}
+
+/**
+ * Make sure a segment exactly filling the buffer is accepted and one byte more is rejected.
+ */
+TEST_F(TpReceiverTest, payload_offset_bounds)
+{
+    size_t const payloadLength = 64U;
+
+    ::etl::array<uint8_t, payloadLength + SomeIpConstants::HEADER_LENGTH> buffer{};
+    TestTpReceiver receiver(buffer);
+
+    setupMessage(_buffer, 48U, 17U, true);
+    receiver.start(_channel, _message, _listener);
+    EXPECT_EQ(TpReceiver::TpResult::TP_ERROR, receiver.receive(_channel, _message, 1U));
+
+    setupMessage(_buffer, 80U, 0U, true);
+    EXPECT_EQ(TpReceiver::TpResult::TP_ERROR, receiver.receive(_channel, _message, 2U));
+
+    setupMessage(_buffer, 48U, 16U, true);
+    EXPECT_EQ(TpReceiver::TpResult::TP_PENDING, receiver.receive(_channel, _message, 3U));
+
+    EXPECT_TRUE(receiver.isActive());
+    receiver.stop();
+}
+
 } // anonymous namespace
