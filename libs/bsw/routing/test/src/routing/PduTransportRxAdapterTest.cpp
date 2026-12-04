@@ -603,6 +603,45 @@ TEST(PduTransportRxAdapterTest, discard_pdu_invalid_parsed_length)
 
 /**
  * \desc
+ * PDU is dropped if the parsed length is so large that adding the header size would wrap around
+ * a 32-bit size_t. The frame must be rejected rather than processed as a zero-length message.
+ */
+TEST(PduTransportRxAdapterTest, discard_pdu_parsed_length_wraparound)
+{
+    constexpr uint32_t MESSAGE_ID     = 1;
+    constexpr uint32_t PAYLOAD_LENGTH = 8;
+
+    // 0xFFFFFFF8 + MESSAGE_HEADER_SIZE (8) wraps to 0 on a 32-bit size_t.
+    uint32_t const wrappingLengths[] = {0xFFFFFFF8U, 0xFFFFFFF9U, 0xFFFFFFFFU};
+
+    for (uint32_t const parsedLength : wrappingLengths)
+    {
+        ::routing::Definition defs[]
+            = {::routing::Definition().in(0, MESSAGE_ID, 0, PAYLOAD_LENGTH)};
+        PduTransportRxAdapterTest<> rxAdapterTest(defs);
+        auto& rxAdapter = *rxAdapterTest.rxAdapter;
+        auto& rxWriter  = rxAdapterTest.rxWriter;
+
+        auto const size                = ::routing::RxAdapter::MESSAGE_HEADER_SIZE + PAYLOAD_LENGTH;
+        auto pdu                       = rxWriter.allocate(size);
+        pdu.take<::etl::be_uint32_t>() = MESSAGE_ID;
+        pdu.take<::etl::be_uint32_t>() = parsedLength;
+        rxWriter.commit();
+
+        EXPECT_EQ(0, rxAdapter.peek().size());
+        EXPECT_EQ(1, rxAdapter.pduCounter());
+        EXPECT_EQ(size, rxAdapter.byteCounter());
+        EXPECT_EQ(1, rxAdapter.discardedPduCounter());
+        EXPECT_EQ(size, rxAdapter.discardedByteCounter());
+        EXPECT_EQ(0, rxAdapterTest.unknownMessageIdCounter);
+        EXPECT_EQ(1, rxAdapterTest.invalidParsedLengthCounter);
+        EXPECT_EQ(1, rxAdapter.invalidParsedPayloadLengthPdus());
+        EXPECT_EQ(0, rxAdapterTest.invalidMessageLengthCounter);
+    }
+}
+
+/**
+ * \desc
  * PDU is discarded if payload length is invalid. If at least one PDU is extracted out of a message,
  * it is not discarded.
  */
