@@ -15,7 +15,7 @@ namespace middleware::concurrency
 
 // Platform integration shall provide atomicThreadFence() (link error otherwise).
 // It shall provide acquire/release ordering (like std::memory_order_acq_rel) of
-// MiddlewarePdu's non-atomic payload accesses against its sequence counter, as seen
+// DataUnit's non-atomic payload accesses against its sequence counter, as seen
 // by all cores. A compiler barrier suffices only where the hardware already orders
 // loads and stores that way (single core, x86); otherwise use a hardware barrier.
 

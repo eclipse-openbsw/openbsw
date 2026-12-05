@@ -128,8 +128,8 @@ target_include_directories(
             ${CMAKE_CURRENT_SOURCE_DIR}/platform_integration/concurrency/include
 )
 
-target_link_libraries(${_SIMULATION_TARGET} PRIVATE middleware Threads::Threads
-                                                    rt)
+target_link_libraries(${_SIMULATION_TARGET} PRIVATE middlewareSig middlewareSvc
+                                                    Threads::Threads rt)
 
 target_include_directories(
     ${_SIMULATION_TARGET}
@@ -162,7 +162,7 @@ if (BUILD_EXECUTABLE STREQUAL "unitTest")
                                                           "middlewareTest")
 
     add_executable(
-        middlewarePduWriterSchedulingTest
+        DataUnitWriterSchedulingTest
         ${PLATFORM_INTEGRATION_SRCS}
         ${GENERATED_SRCS}
         src/Logger.cpp
@@ -171,25 +171,26 @@ if (BUILD_EXECUTABLE STREQUAL "unitTest")
         ${CMAKE_SOURCE_DIR}/libs/bsw/middleware/test/src/time/mock/SystemTimerProviderMock.cpp
     )
     target_include_directories(
-        middlewarePduWriterSchedulingTest
+        DataUnitWriterSchedulingTest
         PRIVATE
             ${_GEN_DIR}/include/generated_code
             ${CMAKE_CURRENT_SOURCE_DIR}/include/allocator
             ${CMAKE_CURRENT_SOURCE_DIR}/platform_integration/concurrency/include
             ${CMAKE_SOURCE_DIR}/libs/bsw/middleware/test/src)
-    target_include_directories(middlewarePduWriterSchedulingTest SYSTEM
+    target_include_directories(DataUnitWriterSchedulingTest SYSTEM
                                PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
     target_include_directories(
-        middlewarePduWriterSchedulingTest BEFORE
+        DataUnitWriterSchedulingTest BEFORE
         PRIVATE ${CMAKE_SOURCE_DIR}/executables/unitTest/etl_profile)
     target_link_libraries(
-        middlewarePduWriterSchedulingTest
-        PRIVATE middleware
+        DataUnitWriterSchedulingTest
+        PRIVATE middlewareSig
+                middlewareSvc
                 Threads::Threads
                 rt
                 gtest_main
                 gmock)
-    gtest_discover_tests(middlewarePduWriterSchedulingTest
+    gtest_discover_tests(DataUnitWriterSchedulingTest
                          PROPERTIES LABELS "middlewareTest")
 else ()
     option(SIMULATION_USE_PROCESSES
