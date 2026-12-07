@@ -61,8 +61,8 @@ struct MemoryLayout
 {% if has_pdu_ids %}
     OutboundPduQueue outboundPduQueue{&outboundPduQueueMutex};
 {% endif %}
-{% for pdu in pdus %}
-    {{ pdu.name | capitalize }}Pdu {{ pdu.name }};
+{% for dataUnit in dataUnits %}
+    {{ dataUnit.name | capitalize }}Pdu {{ dataUnit.name }};
 {% endfor %}
 };
 {% endif %}

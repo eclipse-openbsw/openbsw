@@ -18,27 +18,27 @@
 #include "middleware/sig/Datatypes.h"
 {% endif %}
 
-namespace {{ pdu.namespace }}
+namespace {{ dataUnit.namespace }}
 {
 
-using {{ pdu.name }}Buffer = etl::array<uint8_t, {{ pdu.size }}U>;
+using {{ dataUnit.name }}Buffer = etl::array<uint8_t, {{ dataUnit.size }}U>;
 
-struct {{ pdu.name }}
+struct {{ dataUnit.name }}
 {
-{% for signal in pdu.signals %}
+{% for signal in dataUnit.signals %}
     {{ signal_cpp_type(signal) }} {{ signal.name }};
 {% endfor %}
 
-{% for signal in pdu.signals %}
+{% for signal in dataUnit.signals %}
 {% if signal.datatype.phy_translation %}
     [[nodiscard]] double {{ signal.name }}ToPhysical() const;
 {% endif %}
 {% endfor %}
 };
 
-{% for signal in pdu.signals %}
+{% for signal in dataUnit.signals %}
 {% if signal.datatype.phy_translation %}
-inline double {{ pdu.name }}::{{ signal.name }}ToPhysical() const
+inline double {{ dataUnit.name }}::{{ signal.name }}ToPhysical() const
 {
     constexpr double offset = {{ signal.datatype.phy_translation.offset }};
     constexpr double scaling_factor = {{ signal.datatype.phy_translation.scaling_factor }};
@@ -48,4 +48,4 @@ inline double {{ pdu.name }}::{{ signal.name }}ToPhysical() const
 {% endif %}
 {% endfor %}
 
-}  // namespace {{ pdu.namespace }}
+}  // namespace {{ dataUnit.namespace }}

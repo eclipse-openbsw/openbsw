@@ -169,7 +169,7 @@ The top-level keys are:
 | `connections` | Yes | Inter-cluster connections |
 | `allocators` | Yes | List of memory allocators, exactly one with `default: true` |
 | `cores` | No | Optional core groupings |
-| `pdus` | No | List of PDUs in shared memory |
+| `dataUnits` | No | List of data units in shared memory |
 | `outbound_pdu_queue_size` | If a PDU has a `pdu_id` | Capacity (1 to 255) of the queue that notifies the PDU broker about committed PDUs |
 | `datatypes` | No | Datatypes of PDU signals (integer, enum, bitset with a `bit_length`; array with a `length`) |
 
@@ -353,7 +353,7 @@ and one output argument.
 
 ### PDUs
 
-Each entry of `pdus` has these keys:
+Each entry of `dataUnits` has these keys:
 
 | Key | Required | Description |
 | --- | --- | --- |

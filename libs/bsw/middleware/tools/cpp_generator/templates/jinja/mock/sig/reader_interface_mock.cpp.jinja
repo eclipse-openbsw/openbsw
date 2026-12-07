@@ -9,22 +9,22 @@
  ********************************************************************************/
 {% from "macros/common.jinja" import file_header %}{{ file_header() }}
 
-#include "{{ pdu.headers.reader }}"
-#include "{{ pdu.headers.reader_mock }}"
+#include "{{ dataUnit.headers.reader }}"
+#include "{{ dataUnit.headers.reader_mock }}"
 
-namespace {{ pdu.namespace }}
+namespace {{ dataUnit.namespace }}
 {
 
-{{ pdu.name }}Reader::{{ pdu.name }}Reader(IQualifier* const qualifier)
+{{ dataUnit.name }}Reader::{{ dataUnit.name }}Reader(IQualifier* const qualifier)
 : qualifier_(qualifier)
 {
     // The mock never qualifies; avoids clang's -Wunused-private-field on the shared header.
     static_cast<void>(qualifier_);
 }
 
-{{ pdu.name }} {{ pdu.name }}Reader::read()
+{{ dataUnit.name }} {{ dataUnit.name }}Reader::read()
 {
-    return {{ pdu.name }}ReaderMock::getMock()->read();
+    return {{ dataUnit.name }}ReaderMock::getMock()->read();
 }
 
-}  // namespace {{ pdu.namespace }}
+}  // namespace {{ dataUnit.namespace }}
