@@ -55,7 +55,7 @@ properties:
   datatypes:
     type: array
     description: >-
-      Datatypes of PDU signals. A signal refers to one by name; the datatype
+      Datatypes of data unit signals. A signal refers to one by name; the datatype
       owns the bit length. The C++ types uint8_t, uint16_t, uint32_t, uint64_t
       and bool are built in with their natural width.
     items:
@@ -79,11 +79,11 @@ properties:
     items:
       $ref: "#/definitions/core"
 
-  pdus:
+  dataUnits:
     type: array
-    description: "List of Protocol Data Units (PDUs) for shared memory buffers"
+    description: "List of data units for shared memory buffers"
     items:
-      $ref: "#/definitions/pdu"
+      $ref: "#/definitions/dataUnit"
 
   outbound_pdu_queue_size:
     type: integer
@@ -94,9 +94,9 @@ properties:
 allOf:
   - if:
       required:
-        - pdus
+        - dataUnits
       properties:
-        pdus:
+        dataUnits:
           contains:
             required:
               - pdu_id
@@ -986,7 +986,7 @@ definitions:
       trigger_on_change:
         type: boolean
 
-  pdu:
+  dataUnit:
     type: object
     additionalProperties: false
     dependencies:

@@ -9,8 +9,8 @@
  ********************************************************************************/
 {% from "macros/common.jinja" import file_header %}{{ file_header() }}
 {% from "macros/signals.jinja" import signal_cpp_type -%}
-#include "{{ pdu.headers.reader }}"
-#include "{{ pdu.headers.common }}"
+#include "{{ dataUnit.headers.reader }}"
+#include "{{ dataUnit.headers.common }}"
 
 #include <etl/array.h>
 #include <etl/bit_stream.h>
@@ -19,18 +19,18 @@
 #include "middleware/sig/core/SignalCodec.h"
 #include "middleware/shm/PduDefinitions.h"
 
-namespace {{ pdu.namespace }}
+namespace {{ dataUnit.namespace }}
 {
 using middleware::sig::core::IQualifier;
 
-{{ pdu.name }}Reader::{{ pdu.name }}Reader(IQualifier* const qualifier)
+{{ dataUnit.name }}Reader::{{ dataUnit.name }}Reader(IQualifier* const qualifier)
 : qualifier_(qualifier)
 {}
 
-{{ pdu.name }} {{ pdu.name }}Reader::read()
+{{ dataUnit.name }} {{ dataUnit.name }}Reader::read()
 {
-    etl::array<uint8_t, {{ pdu.size }}> pduData{};
-    uintptr_t const seqNumber = middleware::shm::get{{ pdu.name | capitalize }}()->load(pduData);
+    etl::array<uint8_t, {{ dataUnit.size }}> pduData{};
+    uintptr_t const seqNumber = middleware::shm::get{{ dataUnit.name | capitalize }}()->load(pduData);
     if (qualifier_ != nullptr)
     {
         qualifier_->qualify(seqNumber, pduData);
@@ -41,10 +41,10 @@ using middleware::sig::core::IQualifier;
         etl::make_span(pduData), etl::bit_order::msb_first, etl::endian::big);
 
     return {
-{% for signal in pdu.signals %}
+{% for signal in dataUnit.signals %}
         ::middleware::sig::core::codec::readSignal<{{ signal_cpp_type(signal) }}, {{ signal.datatype.bit_length }}U>(reader){{ "," if not loop.last }}
 {% endfor -%}
     };
 }
 
-}  // namespace {{ pdu.namespace }}
+}  // namespace {{ dataUnit.namespace }}

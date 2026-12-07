@@ -22,27 +22,27 @@
 
 namespace middleware
 {
-{% for pdu in pdus %}
-{% if pdu.writer_cluster is defined and pdu.writer_cluster == cluster.name %}
+{% for dataUnit in dataUnits %}
+{% if dataUnit.writer_cluster is defined and dataUnit.writer_cluster == cluster.name %}
 namespace
 {
-etl::delegate<void()>& {{ pdu.name }}WriterCallback()
+etl::delegate<void()>& {{ dataUnit.name }}WriterCallback()
 {
     static etl::delegate<void()> callback{};
     return callback;
 }
 }
 
-void register{{ pdu.name }}Writer(etl::delegate<void()> callback)
+void register{{ dataUnit.name }}Writer(etl::delegate<void()> callback)
 {
-    ETL_ASSERT(!{{ pdu.name }}WriterCallback().is_valid(), ETL_ERROR_GENERIC("PDU writer already registered"));
-    {{ pdu.name }}WriterCallback() = callback;
+    ETL_ASSERT(!{{ dataUnit.name }}WriterCallback().is_valid(), ETL_ERROR_GENERIC("PDU writer already registered"));
+    {{ dataUnit.name }}WriterCallback() = callback;
 }
 
-void unregister{{ pdu.name }}Writer(etl::delegate<void()> callback)
+void unregister{{ dataUnit.name }}Writer(etl::delegate<void()> callback)
 {
-    ETL_ASSERT({{ pdu.name }}WriterCallback() == callback, ETL_ERROR_GENERIC("PDU writer registration mismatch"));
-    {{ pdu.name }}WriterCallback().clear();
+    ETL_ASSERT({{ dataUnit.name }}WriterCallback() == callback, ETL_ERROR_GENERIC("PDU writer registration mismatch"));
+    {{ dataUnit.name }}WriterCallback().clear();
 }
 {% endif %}
 {% endfor %}
@@ -94,9 +94,9 @@ void update{{ cluster.name }}ClusterTimeouts()
     ClusterConnection{{ cluster.name }}To{{ connection.targetCluster.name }}.updateTimeouts();
 {% endif %}
 {% endfor %}
-{% for pdu in pdus %}
-{% if pdu.writer_cluster is defined and pdu.writer_cluster == cluster.name %}
-    static_cast<void>({{ pdu.name }}WriterCallback().call_if());
+{% for dataUnit in dataUnits %}
+{% if dataUnit.writer_cluster is defined and dataUnit.writer_cluster == cluster.name %}
+    static_cast<void>({{ dataUnit.name }}WriterCallback().call_if());
 {% endif %}
 {% endfor %}
 }

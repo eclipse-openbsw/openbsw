@@ -61,10 +61,10 @@ extern svc::core::ClusterConnection ClusterConnection{{ connection.sourceCluster
 void initialize{{ cluster.name }}ClusterConnection();
 void process{{ cluster.name }}Cluster(::size_t messages = 0U, bool updateTimeouts = true);
 void update{{ cluster.name }}ClusterTimeouts();
-{% for pdu in pdus %}
-{% if pdu.writer_cluster is defined and pdu.writer_cluster == cluster.name %}
-void register{{ pdu.name }}Writer(etl::delegate<void()> callback);
-void unregister{{ pdu.name }}Writer(etl::delegate<void()> callback);
+{% for dataUnit in dataUnits %}
+{% if dataUnit.writer_cluster is defined and dataUnit.writer_cluster == cluster.name %}
+void register{{ dataUnit.name }}Writer(etl::delegate<void()> callback);
+void unregister{{ dataUnit.name }}Writer(etl::delegate<void()> callback);
 {% endif %}
 {% endfor %}
 

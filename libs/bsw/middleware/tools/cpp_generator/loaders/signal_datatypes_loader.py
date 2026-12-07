@@ -10,7 +10,7 @@
 
 """Loads the signal ``datatypes`` of the deployment model.
 
-A PDU signal names a datatype, and the datatype owns the bit length.
+A data unit signal names a datatype, and the datatype owns the bit length.
 :func:`check_signal_datatypes` validates the datatypes and the signal references
 (run it on the schema-validated model). :func:`resolve_signal_datatypes` then
 replaces the datatype name of every signal with the resolved datatype the
@@ -82,11 +82,11 @@ def check_signal_datatypes(data: dict) -> list[str]:
         errors.extend(_check_datatype(datatype))
 
     known = set(names) | set(BUILTIN_BIT_LENGTHS)
-    for pdu in data.get("pdus") or []:
-        for signal in pdu["signals"]:
+    for dataUnit in data.get("dataUnits") or []:
+        for signal in dataUnit["signals"]:
             if signal["datatype"] not in known:
                 errors.append(
-                    f"pdu {pdu['name']}: signal {signal['name']} uses unknown "
+                    f"data unit {dataUnit['name']}: signal {signal['name']} uses unknown "
                     f"datatype {signal['datatype']}"
                 )
     return errors
@@ -122,8 +122,8 @@ def resolve_signal_datatypes(data: dict) -> None:
         resolved_by_name[datatype["name"]] = _resolve(datatype)
 
     resolved_signals = set()
-    for pdu in data.get("pdus") or []:
-        for signal in pdu["signals"]:
+    for dataUnit in data.get("dataUnits") or []:
+        for signal in dataUnit["signals"]:
             if id(signal) in resolved_signals:
                 continue
             resolved_signals.add(id(signal))
