@@ -8,7 +8,7 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 {% from "macros/common.jinja" import file_header %}{{ file_header() }}
-{% from "macros/signals.jinja" import signal_param, signal_write_stmt, signal_all_ones_expr -%}
+{% from "macros/signals.jinja" import signal_param, signal_all_ones_expr -%}
 #include "{{ pdu.headers.writer }}"
 
 #include <etl/bit_stream.h>
@@ -28,13 +28,13 @@ namespace {{ pdu.namespace }}
 {
 
 static_assert(
-    ({{ pdu.signals | sum(attribute='bit_length') }}U <= ({{ pdu.size }}U * 8U)),
+    ({{ pdu.signals | sum(attribute='datatype.bit_length') }}U <= ({{ pdu.size }}U * 8U)),
     "Configured PDU signals exceed the shared PDU buffer size.");
 
 {{ pdu.name }}Writer::{{ pdu.name }}Writer()
 : {{ pdu.name }}Writer({{ pdu.name }}{
 {% for signal in pdu.signals %}
-      {{ signal_all_ones_expr(signal, pdu) }}{{ "," if not loop.last }}
+      {{ signal_all_ones_expr(signal) }}{{ "," if not loop.last }}
 {% endfor %}
   })
 {}
@@ -82,7 +82,7 @@ void {{ pdu.name }}Writer::queuePduId()
 
 void {{ pdu.name }}Writer::write(const {{ pdu.name }}& value)
 {
-{% set trigger_signals = pdu.signals | selectattr("trigger_on_change", "defined") | selectattr("trigger_on_change") | list %}
+{% set trigger_signals = pdu.signals | selectattr("trigger_on_change") | list %}
 {% if pdu.transmission is defined and trigger_signals %}
     bool changed = false;
 {% for signal in trigger_signals %}
@@ -99,7 +99,7 @@ void {{ pdu.name }}Writer::write(const {{ pdu.name }}& value)
 }
 
 {% for signal in pdu.signals %}
-void {{ pdu.name }}Writer::write{{ signal.name[0:1] | upper }}{{ signal.name[1:] }}({{ signal_param(signal, pdu) }})
+void {{ pdu.name }}Writer::write{{ signal.name | pascalCase }}({{ signal_param(signal) }})
 {
 {% if pdu.transmission is defined and signal.trigger_on_change %}
     bool const changed = pdu_.{{ signal.name }} != value;
@@ -112,15 +112,15 @@ void {{ pdu.name }}Writer::write{{ signal.name[0:1] | upper }}{{ signal.name[1:]
     }
 {% endif %}
 }
-{% if signal.phy_translation %}
+{% if signal.datatype.phy_translation %}
 
-void {{ pdu.name }}Writer::write{{ signal.name[0:1] | upper }}{{ signal.name[1:] }}FromPhysical(double const value)
+void {{ pdu.name }}Writer::write{{ signal.name | pascalCase }}FromPhysical(double const value)
 {
     auto const raw = ::middleware::sig::core::physicalToRaw(
-        value, {{ signal.phy_translation.scaling_factor }}, {{ signal.phy_translation.offset }}, {{ signal.bit_length }}U);
+        value, {{ signal.datatype.phy_translation.scaling_factor }}, {{ signal.datatype.phy_translation.offset }}, {{ signal.datatype.bit_length }}U);
     if (raw)
     {
-        write{{ signal.name[0:1] | upper }}{{ signal.name[1:] }}(static_cast<{{ signal.type }}>(*raw));
+        write{{ signal.name | pascalCase }}(static_cast<{{ signal.datatype.type }}>(*raw));
     }
 }
 {% endif %}
@@ -133,7 +133,7 @@ void {{ pdu.name }}Writer::commit()
     etl::bit_stream_writer stream{
         etl::make_span(encodedData), etl::bit_order::msb_first, {}, etl::endian::big};
 {% for signal in pdu.signals %}
-    {{ signal_write_stmt(signal, pdu, "pdu_." ~ signal.name) | indent(4) }}
+    ::middleware::sig::core::codec::writeSignal<{{ signal.datatype.bit_length }}U>(stream, pdu_.{{ signal.name }});
 {% endfor %}
     middleware::shm::get{{ pdu.name | capitalize }}()->store(encodedData);
 }

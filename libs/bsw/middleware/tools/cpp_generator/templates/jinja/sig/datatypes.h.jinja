@@ -1,0 +1,50 @@
+/********************************************************************************
+ * Copyright (c) 2026 BMW AG
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Apache License Version 2.0 which is available at
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ ********************************************************************************/
+{% from "macros/common.jinja" import file_header %}{{ file_header() }}
+#pragma once
+
+#include <cstdint>
+#include <etl/bitset.h>
+
+{% for datatype in signalDatatypes %}
+namespace {{ datatype.namespace }}
+{
+
+{% if datatype.kind == "enum" %}
+enum class {{ datatype.name }} : {{ datatype.type }}
+{
+    {% for value in datatype.parameters %}
+    {{ value.name }} = {{ value.value }},
+    {% endfor %}
+};
+{% elif datatype.kind == "bitset" %}
+class {{ datatype.name }}
+{
+public:
+    explicit {{ datatype.name }}({{ datatype.type }} const rawValue) : bits_(rawValue)
+    {}
+
+    {% for bit in datatype.bits %}
+    [[nodiscard]] inline bool test{{ bit.name | pascalCase }}() const { return bits_.test<{{ bit.position }}U>(); }
+    {% endfor %}
+
+    [[nodiscard]] {{ datatype.type }} value() const { return bits_.value<{{ datatype.type }}>(); }
+
+    [[nodiscard]] bool operator==({{ datatype.name }} const& other) const { return bits_ == other.bits_; }
+
+    [[nodiscard]] bool operator!=({{ datatype.name }} const& other) const { return !(*this == other); }
+
+private:
+    etl::bitset<{{ datatype.bit_length }}U> bits_;
+};
+{% endif %}
+}  // namespace {{ datatype.namespace }}
+
+{% endfor %}

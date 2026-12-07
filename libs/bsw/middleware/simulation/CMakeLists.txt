@@ -47,6 +47,7 @@ set(_GENERATED_HEADERS
     ${_GEN_INC}/middleware/shm/AllocatorsDefinitions.h
     ${_GEN_INC}/middleware/shm/QueueDefinitions.h
     ${_GEN_INC}/middleware/shm/PduDefinitions.h
+    ${_GEN_INC}/middleware/sig/Datatypes.h
     ${_GEN_INC}/org/test/foo/FooCommon.h
     ${_GEN_INC}/org/test/foo/FooProxy.h
     ${_GEN_INC}/org/test/foo/FooSkeleton.h

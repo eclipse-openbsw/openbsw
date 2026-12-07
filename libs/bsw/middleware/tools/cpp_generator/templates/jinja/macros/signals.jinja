@@ -9,73 +9,31 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-  Resolves C++ types and bit-stream read/write expressions for PDU signals,
+  Resolves C++ types, setter parameters and default values for PDU signals,
   covering plain integrals as well as the 'array' / 'bitset' / enum signal kinds.
 -#}
-{%- set _INTEGRAL_BITS = {
-    "bool": 1,
-    "uint8_t": 8,
-    "uint16_t": 16,
-    "uint32_t": 32,
-    "uint64_t": 64,
-} -%}
-
-{#- Underlying integral type of signal.type when it names a PDU-local enum, else empty. -#}
-{%- macro _enum_underlying_type(signal, pdu) -%}
-{%- for enum_type in (pdu.enums if pdu.enums else []) -%}
-{%- if enum_type.name == signal.type -%}{{ enum_type.type }}{%- endif -%}
-{%- endfor -%}
-{%- endmacro -%}
-
-{#- Underlying integral type of signal.type when it names a PDU-local bitset, else empty. -#}
-{%- macro _bitset_underlying_type(signal, pdu) -%}
-{%- for bitset in (pdu.bitsets if pdu.bitsets else []) -%}
-{%- if bitset.name == signal.type -%}{{ bitset.type }}{%- endif -%}
-{%- endfor -%}
-{%- endmacro -%}
-
 {%- macro signal_cpp_type(signal) -%}
-{%- if signal.type == "array" -%}
-etl::array<{{ signal.element_type }}, {{ signal.bit_length // _INTEGRAL_BITS[signal.element_type] }}U>
+{%- set datatype = signal.datatype -%}
+{%- if datatype.kind == "array" -%}
+etl::array<{{ datatype.element_type }}, {{ datatype.length }}U>
+{%- elif datatype.kind in ["enum", "bitset"] -%}
+::{{ datatype.namespace }}::{{ datatype.name }}
 {%- else -%}
-{{ signal.type }}
+{{ datatype.type }}
 {%- endif -%}
 {%- endmacro -%}
 
 {#- Parameter declaration of a signal setter; arrays and bitsets are passed by reference. -#}
-{%- macro signal_param(signal, pdu) -%}
-{%- set is_bitset = (pdu.bitsets if pdu.bitsets else []) | selectattr("name", "equalto", signal.type) | list | length > 0 -%}
-const {{ signal_cpp_type(signal) }}{{ "&" if signal.type == "array" or is_bitset }} value
-{%- endmacro -%}
-
-{#- One statement appending 'source' to the bit_stream_writer named 'stream'. -#}
-{%- macro signal_write_stmt(signal, pdu, source) -%}
-::middleware::sig::core::codec::writeSignal<{{ signal.bit_length }}U>(stream, {{ source }});
-{%- endmacro -%}
-
-{%- macro _unsigned_all_ones_expr(signal, underlying_type) -%}
-{%- if signal.bit_length == _INTEGRAL_BITS[underlying_type] -%}
-etl::numeric_limits<{{ underlying_type }}>::max()
-{%- else -%}
-static_cast<{{ underlying_type }}>(etl::numeric_limits<{{ underlying_type }}>::max() >> {{ _INTEGRAL_BITS[underlying_type] - signal.bit_length }}U)
-{%- endif -%}
+{%- macro signal_param(signal) -%}
+const {{ signal_cpp_type(signal) }}{{ "&" if signal.datatype.kind in ["array", "bitset"] }} value
 {%- endmacro -%}
 
 {#- Default writer value of a signal: all bits within its wire width are set. -#}
-{%- macro signal_all_ones_expr(signal, pdu) -%}
-{%- if signal.type == "array" -%}
-{{ signal_cpp_type(signal) }}{ {% for _ in range(signal.bit_length // _INTEGRAL_BITS[signal.element_type]) %}etl::numeric_limits<{{ signal.element_type }}>::max(){{ "," if not loop.last }}{% endfor %} }
-{%- elif _bitset_underlying_type(signal, pdu) -%}
-{{ signal.type }}({{ _unsigned_all_ones_expr(signal, _bitset_underlying_type(signal, pdu)) }})
-{%- elif _enum_underlying_type(signal, pdu) -%}
-static_cast<{{ signal.type }}>({{ _unsigned_all_ones_expr(signal, _enum_underlying_type(signal, pdu)) }})
-{%- elif signal.type == "bool" -%}
-true
+{%- macro signal_all_ones_expr(signal) -%}
+{%- set datatype = signal.datatype -%}
+{%- if datatype.kind == "array" -%}
+{{ signal_cpp_type(signal) }}{ {% for _ in range(datatype.length) %}{{ "0x%XU" | format(2 ** datatype.element_bits - 1) }}{{ ", " if not loop.last }}{% endfor %} }
 {%- else -%}
-{{ _unsigned_all_ones_expr(signal, signal.type) }}
+static_cast<{{ signal_cpp_type(signal) }}>({{ "0x%XU" | format(2 ** datatype.bit_length - 1) }})
 {%- endif -%}
-{%- endmacro -%}
-
-{%- macro signal_read_expr(signal, pdu) -%}
-::middleware::sig::core::codec::readSignal<{{ signal_cpp_type(signal) }}, {{ signal.bit_length }}U>(reader)
 {%- endmacro -%}
