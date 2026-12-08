@@ -197,11 +197,12 @@ bool SdMessageParser::parseMessage(
     offset += static_cast<uint16_t>(SdConstants::SD_ENTRIES_LENGTH_OFFSET);
 
     uint32_t const entriesLength = ::etl::be_uint32_t(&payload[offset]);
-    if (payload.size() < (offset + static_cast<size_t>(entriesLength)))
+    offset += static_cast<uint16_t>(SdConstants::SD_ENTRIES_LENGTH_FIELD_LENGTH);
+    // compare against the remaining size to avoid size_t wrap-around on 32-bit targets
+    if (static_cast<size_t>(entriesLength) > (payload.size() - offset))
     {
         return false;
     }
-    offset += static_cast<uint16_t>(SdConstants::SD_ENTRIES_LENGTH_FIELD_LENGTH);
     uint32_t const entriesOffset = static_cast<uint32_t>(offset);
 
     SdOptions options;

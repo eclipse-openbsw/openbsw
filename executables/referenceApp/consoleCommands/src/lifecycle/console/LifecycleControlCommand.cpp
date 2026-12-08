@@ -62,15 +62,10 @@ void LifecycleControlCommand::executeCommand(::util::command::CommandContext& co
         }
         case GO_TO_LEVEL:
         {
-            uint8_t level = context.scanIntToken<uint8_t>();
-            if (level <= _lifecycleManager.getLevelCount())
+            uint8_t const level = context.scanIntToken<uint8_t>();
+            if (context.check(level <= _lifecycleManager.getLevelCount()) && context.checkEol())
             {
                 _lifecycleManager.transitionToLevel(level);
-            }
-            else
-            {
-                context.check(false);
-                return;
             }
             break;
         }
