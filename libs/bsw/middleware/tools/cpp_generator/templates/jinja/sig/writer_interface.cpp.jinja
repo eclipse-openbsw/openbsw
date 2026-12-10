@@ -9,7 +9,7 @@
  ********************************************************************************/
 {% from "macros/common.jinja" import file_header %}{{ file_header() }}
 {% from "macros/signals.jinja" import signal_param, signal_all_ones_expr -%}
-#include "{{ pdu.headers.writer }}"
+#include "{{ dataUnit.headers.writer }}"
 
 #include <etl/bit_stream.h>
 #include <etl/limits.h>
@@ -20,47 +20,47 @@
 #include "middleware/sig/core/SignalCodec.h"
 #include "middleware/shm/PduDefinitions.h"
 #include "middleware/shm/QueueDefinitions.h"
-{% if pdu.transmission is defined %}
-#include "middleware/{{ pdu.writer_cluster }}Cluster.h"
+{% if dataUnit.transmission is defined %}
+#include "middleware/{{ dataUnit.writer_cluster }}Cluster.h"
 {% endif %}
 
-namespace {{ pdu.namespace }}
+namespace {{ dataUnit.namespace }}
 {
 
 static_assert(
-    ({{ pdu.signals | sum(attribute='datatype.bit_length') }}U <= ({{ pdu.size }}U * 8U)),
+    ({{ dataUnit.signals | sum(attribute='datatype.bit_length') }}U <= ({{ dataUnit.size }}U * 8U)),
     "Configured PDU signals exceed the shared PDU buffer size.");
 
-{{ pdu.name }}Writer::{{ pdu.name }}Writer()
-: {{ pdu.name }}Writer({{ pdu.name }}{
-{% for signal in pdu.signals %}
+{{ dataUnit.name }}Writer::{{ dataUnit.name }}Writer()
+: {{ dataUnit.name }}Writer({{ dataUnit.name }}{
+{% for signal in dataUnit.signals %}
       {{ signal_all_ones_expr(signal) }}{{ "," if not loop.last }}
 {% endfor %}
   })
 {}
 
-{{ pdu.name }}Writer::{{ pdu.name }}Writer(const {{ pdu.name }}& initialValue)
+{{ dataUnit.name }}Writer::{{ dataUnit.name }}Writer(const {{ dataUnit.name }}& initialValue)
 : pdu_(initialValue)
 {
-{% if pdu.transmission is defined %}
-    middleware::register{{ pdu.name }}Writer(
-        etl::delegate<void()>::create<{{ pdu.name }}Writer, &{{ pdu.name }}Writer::cyclic>(*this));
+{% if dataUnit.transmission is defined %}
+    middleware::register{{ dataUnit.name }}Writer(
+        etl::delegate<void()>::create<{{ dataUnit.name }}Writer, &{{ dataUnit.name }}Writer::cyclic>(*this));
 {% endif %}
 }
-{% if pdu.transmission is defined %}
+{% if dataUnit.transmission is defined %}
 
-{{ pdu.name }}Writer::~{{ pdu.name }}Writer()
+{{ dataUnit.name }}Writer::~{{ dataUnit.name }}Writer()
 {
-    middleware::unregister{{ pdu.name }}Writer(
-        etl::delegate<void()>::create<{{ pdu.name }}Writer, &{{ pdu.name }}Writer::cyclic>(*this));
+    middleware::unregister{{ dataUnit.name }}Writer(
+        etl::delegate<void()>::create<{{ dataUnit.name }}Writer, &{{ dataUnit.name }}Writer::cyclic>(*this));
 }
 
-void {{ pdu.name }}Writer::triggerPduEvent()
+void {{ dataUnit.name }}Writer::triggerPduEvent()
 {
     static_cast<void>(transmissionManager_.triggerEvent());
 }
 
-void {{ pdu.name }}Writer::cyclic()
+void {{ dataUnit.name }}Writer::cyclic()
 {
     if (transmissionManager_.cyclic())
     {
@@ -68,29 +68,29 @@ void {{ pdu.name }}Writer::cyclic()
     }
 }
 
-void {{ pdu.name }}Writer::setActiveCondition(bool const active)
+void {{ dataUnit.name }}Writer::setActiveCondition(bool const active)
 {
     static_cast<void>(transmissionManager_.setActiveCondition(active));
 }
 
-void {{ pdu.name }}Writer::queuePduId()
+void {{ dataUnit.name }}Writer::queuePduId()
 {
     middleware::shm::OutboundPduQueue::Sender sender{*middleware::shm::getOutboundPduQueue()};
-    static_cast<void>(sender.write(middleware::shm::PDU_ID_{{ pdu.name | upper }}));
+    static_cast<void>(sender.write(middleware::shm::PDU_ID_{{ dataUnit.name | upper }}));
 }
 {% endif %}
 
-void {{ pdu.name }}Writer::write(const {{ pdu.name }}& value)
+void {{ dataUnit.name }}Writer::write(const {{ dataUnit.name }}& value)
 {
-{% set trigger_signals = pdu.signals | selectattr("trigger_on_change") | list %}
-{% if pdu.transmission is defined and trigger_signals %}
+{% set trigger_signals = dataUnit.signals | selectattr("trigger_on_change", "defined") | selectattr("trigger_on_change") | list %}
+{% if dataUnit.transmission is defined and trigger_signals %}
     bool changed = false;
 {% for signal in trigger_signals %}
     changed = changed || pdu_.{{ signal.name }} != value.{{ signal.name }};
 {% endfor %}
 {% endif %}
     pdu_ = value;
-{% if pdu.transmission is defined and trigger_signals %}
+{% if dataUnit.transmission is defined and trigger_signals %}
     if (changed)
     {
         triggerPduEvent();
@@ -98,14 +98,14 @@ void {{ pdu.name }}Writer::write(const {{ pdu.name }}& value)
 {% endif %}
 }
 
-{% for signal in pdu.signals %}
-void {{ pdu.name }}Writer::write{{ signal.name | pascalCase }}({{ signal_param(signal) }})
+{% for signal in dataUnit.signals %}
+void {{ dataUnit.name }}Writer::write{{ signal.name | pascalCase }}({{ signal_param(signal) }})
 {
-{% if pdu.transmission is defined and signal.trigger_on_change %}
+{% if dataUnit.transmission is defined and signal.trigger_on_change %}
     bool const changed = pdu_.{{ signal.name }} != value;
 {% endif %}
     pdu_.{{ signal.name }} = value;
-{% if pdu.transmission is defined and signal.trigger_on_change %}
+{% if dataUnit.transmission is defined and signal.trigger_on_change %}
     if (changed)
     {
         triggerPduEvent();
@@ -114,7 +114,7 @@ void {{ pdu.name }}Writer::write{{ signal.name | pascalCase }}({{ signal_param(s
 }
 {% if signal.datatype.phy_translation %}
 
-void {{ pdu.name }}Writer::write{{ signal.name | pascalCase }}FromPhysical(double const value)
+void {{ dataUnit.name }}Writer::write{{ signal.name | pascalCase }}FromPhysical(double const value)
 {
     auto const raw = ::middleware::sig::core::physicalToRaw(
         value, {{ signal.datatype.phy_translation.scaling_factor }}, {{ signal.datatype.phy_translation.offset }}, {{ signal.datatype.bit_length }}U);
@@ -126,16 +126,16 @@ void {{ pdu.name }}Writer::write{{ signal.name | pascalCase }}FromPhysical(doubl
 {% endif %}
 
 {% endfor %}
-void {{ pdu.name }}Writer::commit()
+void {{ dataUnit.name }}Writer::commit()
 {
     // Serialize in declaration order to match the reader's bit stream.
-    {{ pdu.name }}Buffer encodedData{};
+    {{ dataUnit.name }}Buffer encodedData{};
     etl::bit_stream_writer stream{
         etl::make_span(encodedData), etl::bit_order::msb_first, {}, etl::endian::big};
-{% for signal in pdu.signals %}
+{% for signal in dataUnit.signals %}
     ::middleware::sig::core::codec::writeSignal<{{ signal.datatype.bit_length }}U>(stream, pdu_.{{ signal.name }});
 {% endfor %}
-    middleware::shm::get{{ pdu.name | capitalize }}()->store(encodedData);
+    middleware::shm::get{{ dataUnit.name | capitalize }}()->store(encodedData);
 }
 
-}  // namespace {{ pdu.namespace }}
+}  // namespace {{ dataUnit.namespace }}

@@ -21,7 +21,7 @@ skeletons, :term:`cluster connection` code and message types).
 
 The remaining work in this guide is integration code, not generator output:
 platform bindings (time provider, logger, OS task ID, concurrency lock
-types, and PDU concurrency hooks and qualifier), runtime object wiring, startup
+types, and data unit concurrency hooks and qualifier), runtime object wiring, startup
 ordering and cyclic processing setup.
 
 At a high level, middleware integration has six parts:
@@ -373,11 +373,11 @@ long as they preserve the same API and RAII behavior.
   The interface aliases are defined in
   ``libs/bsw/middleware/interfaces/include/middleware/concurrency/LockStrategies.h``.
 
-PDU concurrency hooks
----------------------
+Data unit concurrency hooks
+---------------------------
 
-Shared-memory PDUs use a sequence lock (see :doc:`../dd/core`). It needs two
-functions from the platform integrator, declared in
+Shared-memory data units use a sequence lock (see :doc:`../dd/core`). Provide
+these functions, declared in
 ``middleware/concurrency/MemoryFences.h`` and
 ``middleware/concurrency/SpinLock.h``:
 
@@ -389,60 +389,25 @@ functions from the platform integrator, declared in
    void spinLockOptimization();
    }  // namespace middleware::concurrency
 
-* ``atomicThreadFence()`` shall provide acquire/release ordering of the
-  payload accesses against the sequence counter, as seen by all cores that
-  access the PDU. It behaves like
-  ``std::atomic_thread_fence(std::memory_order_acq_rel)``. On hardware that
-  reorders loads or stores between cores (e.g. ARM, TriCore) this requires a
-  hardware barrier. A compiler barrier is sufficient only where the hardware
-  already guarantees this order (single core, x86). Otherwise a compiler-only
-  implementation links and runs, but can let a reader on another core accept
-  a torn PDU.
-* ``spinLockOptimization()`` is called on every retry while a write is in
-  progress. Insert a CPU hint such as ``yield`` (ARM) or ``pause`` (x86), or
-  leave it empty.
+* ``atomicThreadFence()`` must order payload accesses against the sequence
+  counter across cores, like ``std::atomic_thread_fence(std::memory_order_acq_rel)``.
+  Hardware that reorders accesses requires a hardware barrier.
+* ``spinLockOptimization()`` runs on each read retry; it may provide a CPU
+  or scheduler yield, or be empty.
 
-If either symbol is not defined, linking fails with an unresolved
-``middleware::concurrency`` symbol. Add the source file defining them to any
-library that links ``middleware``/``middlewareInterfaces``.
+Link the implementations with the middleware; missing definitions cause linker
+errors. A simulation example is in
+``libs/bsw/middleware/simulation/platform_integration/concurrency/src/ConcurrencyImpl.cpp``.
 
-.. note::
-  A simulation reference implementation is available at
-  ``//libs/bsw/middleware/simulation/platform_integration/concurrency/src/ConcurrencyImpl.cpp``.
+Signal qualifier
+----------------
 
-PDU signal qualifier
---------------------
+A normal generated reader accepts an optional
+``middleware::sig::core::IQualifier*``. On ``read()``, it passes the snapshot's
+sequence number and raw bytes to ``qualify()`` before decoding. The application
+owns the qualifier and its result API; pass ``nullptr`` to disable qualification.
 
-Every generated PDU reader takes an optional ``middleware::sig::core::IQualifier*``
-in its constructor and calls ``qualify()`` on it for each snapshot. The
-application implements and owns the qualifier, so it controls the lifetime and
-the result API. Passing ``nullptr`` disables qualification.
-
-.. code-block:: cpp
-
-   class Qualifier final : public middleware::sig::core::IQualifier
-   {
-   public:
-       enum class Qualification : uint8_t
-       {
-           Ok,
-           Error
-       };
-
-       void qualify(uintptr_t const seqNumber, etl::span<uint8_t const> rawData) override;
-
-       // Results are not part of the interface; expose whatever the
-       // application needs.
-       [[nodiscard]] Qualification getQualification() const;
-   };
-
-   Qualifier qualifier;
-   SamplePduReader reader{&qualifier};
-
-* ``qualify()`` is called by ``read()`` with the sequence number and raw bytes
-  of the snapshot, before the signals are decoded.
-* A simulation reference implementation is available at
-  ``//libs/bsw/middleware/simulation/platform_integration/qualifier/include/middleware/sig/qualifier.h``.
+See :doc:`../user/signal_interface` for the reader interface.
 
 Add the generated middleware code to the ECU build
 --------------------------------------------------
@@ -506,7 +471,7 @@ Key points:
 * Platform binding sources (time, logger, OS, concurrency) are compiled into
   this same configuration library, not into ``middleware`` itself. The
   concrete implementation is an additional source file.
-* Link ``middlewareSig`` (signal-based PDU communication) and/or ``middlewareSvc``
+* Link ``middlewareSig`` (signal-based communication) and/or ``middlewareSvc``
   (service-based communication) depending on what the deployment uses; both build
   on the shared ``middleware`` base library (memory pools and queues). The Bazel
   equivalents are ``//libs/bsw/middleware:middleware_sig`` and
@@ -526,7 +491,7 @@ objects are placed in a :term:`shared memory region`:
 * Queue instances.
 * Allocator mutexes.
 * Allocator instances.
-* PDU instances.
+* Data unit instances.
 
 The generated shared-memory configuration provides a ``MemoryLayout`` type that
 owns these runtime objects. Its constructor performs the required queue and
@@ -736,9 +701,8 @@ attribute updates and timeout handling will not progress.
 Run the PDU broker
 ------------------
 
-PDUs reach the bus only through the PDU broker. Implement ``IPduTxSink`` on top
-of the bus driver of the platform and create a ``PduBrokerConnection`` from the
-generated PDU access table and the PDU ID queue:
+For :ref:`bus-connected data units <data-unit-pdu>`, implement ``IPduTxSink``
+and create a ``PduBrokerConnection`` using the generated access table and queue:
 
 .. code-block:: cpp
 
@@ -754,19 +718,16 @@ generated PDU access table and the PDU ID queue:
        middleware::shm::getPduAccessTable(),
        *middleware::shm::getOutboundPduQueue()};
 
-* ``middleware::shm::PduBrokerConnection`` is generated for the deployment. Always use it,
-  because it sizes the broker's buffer for the largest PDU.
-* Call ``broker.processTransmissions()`` periodically from the context that
-  drives the bus. If it is not called, committed PDUs are not transmitted and the
-  PDU ID queue fills up.
-* Call ``broker.onReceive()`` for every PDU received from the bus. The receiving
-  PDU must not have a writer.
-* ``IPduTxSink::submit()`` takes over the PDU: copy the payload before
-  returning and queue it if the bus is busy. The broker never retries and never
-  holds a PDU back, so retries, the backlog size, the drop policy and making
-  drops observable belong to the sink.
-* Only one context may use the broker, as it is the single consumer of the
-  queue.
+* Use the generated broker alias to size its buffer for the largest PDU.
+* Run the writer's cluster processing cyclically to schedule transmissions,
+  and call ``broker.processTransmissions()`` to drain the PDU ID queue.
+  ``commit()`` stores the payload but does not queue a transmission.
+* Call ``broker.onReceive()`` for received PDUs. A receiving data unit must not
+  have another writer.
+* Consume or copy the ``submit()`` payload before returning. The sink owns
+  backlog, retries and drops, and must make drops observable.
+* Call ``onReceive()`` and ``processTransmissions()`` from the same context;
+  the broker is the queue's single consumer.
 
 Example mapping: reference ECU flow
 -----------------------------------

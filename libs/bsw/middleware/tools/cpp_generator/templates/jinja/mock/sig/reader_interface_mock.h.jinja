@@ -12,27 +12,27 @@
 
 #include <gmock/gmock.h>
 
-#include "{{ pdu.headers.reader }}"
+#include "{{ dataUnit.headers.reader }}"
 #include "util/crtp_mock.h"
 
-namespace {{ pdu.namespace }}
+namespace {{ dataUnit.namespace }}
 {
 
-class {{ pdu.name }}ReaderMock
-    : public middleware::util::CrtpMock<{{ pdu.name }}ReaderMock>
+class {{ dataUnit.name }}ReaderMock
+    : public middleware::util::CrtpMock<{{ dataUnit.name }}ReaderMock>
 {
 public:
-    MOCK_METHOD({{ pdu.name }}, read, ());
+    MOCK_METHOD({{ dataUnit.name }}, read, ());
 
     void EXPECT_READ(::testing::Cardinality const& ntimes = ::testing::Exactly(1))
     {
         EXPECT_CALL(*this, read()).Times(ntimes);
     }
 
-    void ON_CALL_READ_RETURNS({{ pdu.name }} const& value)
+    void ON_CALL_READ_RETURNS({{ dataUnit.name }} const& value)
     {
         ON_CALL(*this, read()).WillByDefault(::testing::Return(value));
     }
 };
 
-}  // namespace {{ pdu.namespace }}
+}  // namespace {{ dataUnit.namespace }}

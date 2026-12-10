@@ -20,7 +20,7 @@ The script will generate all configured file types:
 - Cluster ID (cluster_id.h)
 - Cluster connections (cluster_*.h/cpp)
 - Services (service_*.h/cpp)
-- PDU data types and configured readers and writers (pdu_*.h/cpp)
+- Data unit types and configured readers and writers
 
 Arguments:
     --input                 Base input directory containing templates/ subdirectory
@@ -148,7 +148,7 @@ def load_input_data(input_base: Path, deployment_yaml: Path | None = None) -> di
             f"{_safe_len(getattr(data, 'clusters', []))} clusters, "
             f"{_safe_len(getattr(data, 'connections', []))} connections, "
             f"{_safe_len(getattr(data, 'allocators', None))} allocators, "
-            f"{_safe_len(getattr(data, 'pdus', []))} pdus"
+            f"{_safe_len(getattr(data, 'dataUnits', []))} data units"
         )
         return data
     except Exception as e:
@@ -244,27 +244,27 @@ TEMPLATE_CONFIG = {
     "per_type_module": [
         ("datatypes.h.jinja", "{}", "include/generated_code"),
     ],
-    "per_pdu": [
-        ("sig/pdu_common.h.jinja", "{}Common.h", "include/generated_code/{}"),
-        ("sig/pdu_reader.h.jinja", "{}Reader.h", "include/generated_code/{}"),
+    "per_data_unit": [
+        ("sig/common_interface.h.jinja", "{}Common.h", "include/generated_code/{}"),
+        ("sig/reader_interface.h.jinja", "{}Reader.h", "include/generated_code/{}"),
         (
-            "mock/sig/pdu_reader_mock.h.jinja",
+            "mock/sig/reader_interface_mock.h.jinja",
             "{}ReaderMock.h",
             "include/generated_code/{}",
         ),
-        ("sig/pdu_reader.cpp.jinja", "{}Reader.cpp", "src/generated_code/{}"),
-        ("sig/pdu_writer.h.jinja", "{}Writer.h", "include/generated_code/{}"),
-        ("sig/pdu_writer.cpp.jinja", "{}Writer.cpp", "src/generated_code/{}"),
+        ("sig/reader_interface.cpp.jinja", "{}Reader.cpp", "src/generated_code/{}"),
+        ("sig/writer_interface.h.jinja", "{}Writer.h", "include/generated_code/{}"),
+        ("sig/writer_interface.cpp.jinja", "{}Writer.cpp", "src/generated_code/{}"),
     ],
 }
 
 PDU_MOCK_TEMPLATE_OVERRIDES = {
-    "sig/pdu_common.h.jinja": "sig/pdu_common.h.jinja",
-    "sig/pdu_reader.h.jinja": "sig/pdu_reader.h.jinja",
-    "mock/sig/pdu_reader_mock.h.jinja": "mock/sig/pdu_reader_mock.h.jinja",
-    "sig/pdu_reader.cpp.jinja": "mock/sig/pdu_reader_mock.cpp.jinja",
+    "sig/common_interface.h.jinja": "sig/common_interface.h.jinja",
+    "sig/reader_interface.h.jinja": "sig/reader_interface.h.jinja",
+    "mock/sig/reader_interface_mock.h.jinja": "mock/sig/reader_interface_mock.h.jinja",
+    "sig/reader_interface.cpp.jinja": "mock/sig/reader_interface_mock.cpp.jinja",
 }
-PDU_MOCK_HEADER_TEMPLATE = "mock/sig/pdu_reader_mock.h.jinja"
+MOCK_HEADER_TEMPLATE = "mock/sig/reader_interface_mock.h.jinja"
 
 
 # In mock generation mode a normal per-service template is replaced by its
@@ -305,9 +305,9 @@ def _service_generation_mode(service) -> str:
     return "normal"
 
 
-def _pdu_generation_mode(pdu) -> str:
-    """Return generation mode for a PDU reader (normal or mock)."""
-    mode = str(getattr(pdu, "generation_mode", "")).strip().lower()
+def _data_unit_generation_mode(dataUnit) -> str:
+    """Return generation mode for a data unit reader (normal or mock)."""
+    mode = str(getattr(dataUnit, "generation_mode", "")).strip().lower()
     return mode if mode in {"normal", "mock"} else "normal"
 
 
@@ -348,15 +348,15 @@ def _resolve_memory_allocators(data) -> None:
 
 def build_context(input_data: dict, **additional) -> dict:
     """Build the standard template context with optional additional variables."""
-    pdus = getattr(input_data, "pdus", [])
+    dataUnits = getattr(input_data, "dataUnits", [])
     context = {
         "clusters": input_data.clusters,
         "services": input_data.services,
         "connections": input_data.connections,
         "cores": getattr(input_data, "cores", []),
         "allocators": getattr(input_data, "allocators", []),
-        "pdus": pdus,
-        "has_pdu_ids": any("pdu_id" in pdu for pdu in pdus),
+        "dataUnits": dataUnits,
+        "has_pdu_ids": any("pdu_id" in dataUnit for dataUnit in dataUnits),
         "outbound_pdu_queue_size": getattr(input_data, "outbound_pdu_queue_size", None),
         "signalDatatypes": emitted_datatypes(input_data),
         "typeModules": getattr(input_data, "typeModules", None) or [],
@@ -421,19 +421,19 @@ def generate_files(
                     if template_name not in MOCK_TEMPLATE_OVERRIDES:
                         continue
                     resolved_template_name = MOCK_TEMPLATE_OVERRIDES[template_name]
-            if template_type == "per_pdu":
-                pdu_mode = _pdu_generation_mode(item)
-                if pdu_mode == "normal" and template_name == PDU_MOCK_HEADER_TEMPLATE:
+            if template_type == "per_data_unit":
+                data_unit_mode = _data_unit_generation_mode(item)
+                if data_unit_mode == "normal" and template_name == MOCK_HEADER_TEMPLATE:
                     continue
-                if pdu_mode == "mock":
+                if data_unit_mode == "mock":
                     if template_name not in PDU_MOCK_TEMPLATE_OVERRIDES:
                         continue
                     resolved_template_name = PDU_MOCK_TEMPLATE_OVERRIDES[template_name]
-            if template_type == "per_pdu" and (
+            if template_type == "per_data_unit" and (
                 not getattr(item, "namespace", None)
                 or not getattr(getattr(item, "headers", None), "common", None)
                 or (
-                    template_name.startswith("sig/pdu_writer.")
+                    template_name.startswith("sig/writer_interface.")
                     and not getattr(getattr(item, "headers", None), "writer", None)
                 )
             ):
@@ -468,7 +468,7 @@ def generate_files(
             elif template_type == "per_type_module":
                 output_filename = output_pattern.format(item.header)
                 output_dir = output_base / output_dir_pattern
-            elif template_type == "per_pdu":
+            elif template_type == "per_data_unit":
                 namespace_path = (
                     item.namespace.replace("::", "/").lower()
                     if hasattr(item, "namespace")
@@ -523,20 +523,20 @@ def _resolve_output_paths(input_data) -> list[str]:
                     and template_name not in MOCK_TEMPLATE_OVERRIDES
                 ):
                     continue
-            if template_type == "per_pdu":
-                pdu_mode = _pdu_generation_mode(item)
-                if pdu_mode == "normal" and template_name == PDU_MOCK_HEADER_TEMPLATE:
+            if template_type == "per_data_unit":
+                data_unit_mode = _data_unit_generation_mode(item)
+                if data_unit_mode == "normal" and template_name == MOCK_HEADER_TEMPLATE:
                     continue
                 if (
-                    pdu_mode == "mock"
+                    data_unit_mode == "mock"
                     and template_name not in PDU_MOCK_TEMPLATE_OVERRIDES
                 ):
                     continue
-            if template_type == "per_pdu" and (
+            if template_type == "per_data_unit" and (
                 not getattr(item, "namespace", None)
                 or not getattr(getattr(item, "headers", None), "common", None)
                 or (
-                    template_name.startswith("sig/pdu_writer.")
+                    template_name.startswith("sig/writer_interface.")
                     and not getattr(getattr(item, "headers", None), "writer", None)
                 )
             ):
@@ -565,7 +565,7 @@ def _resolve_output_paths(input_data) -> list[str]:
             elif template_type == "per_type_module":
                 output_filename = output_pattern.format(item.header)
                 output_dir = output_dir_pattern
-            elif template_type == "per_pdu":
+            elif template_type == "per_data_unit":
                 namespace_path = item.namespace.replace("::", "/").lower()
                 output_filename = output_pattern.format(item.name)
                 output_dir = output_dir_pattern.format(namespace_path)
@@ -580,8 +580,8 @@ def _resolve_output_paths(input_data) -> list[str]:
         _emit("per_type_module", module)
     for service in getattr(input_data, "services", []):
         _emit("per_service", service)
-    for pdu in getattr(input_data, "pdus", []):
-        _emit("per_pdu", pdu)
+    for dataUnit in getattr(input_data, "dataUnits", []):
+        _emit("per_data_unit", dataUnit)
 
     return outputs
 
@@ -751,9 +751,9 @@ def main(argv=None) -> int:
         for service in getattr(input_data, "services", []):
             if not hasattr(service, "generation_mode") or not service.generation_mode:
                 service["generation_mode"] = args.generation_mode
-        for pdu in getattr(input_data, "pdus", []):
-            if not hasattr(pdu, "generation_mode") or not pdu.generation_mode:
-                pdu["generation_mode"] = args.generation_mode
+        for dataUnit in getattr(input_data, "dataUnits", []):
+            if not hasattr(dataUnit, "generation_mode") or not dataUnit.generation_mode:
+                dataUnit["generation_mode"] = args.generation_mode
 
         _saved_stdout = sys.stdout
         sys.stdout = sys.stderr
@@ -791,9 +791,9 @@ def main(argv=None) -> int:
     for service in getattr(input_data, "services", []):
         if not hasattr(service, "generation_mode") or not service.generation_mode:
             service["generation_mode"] = args.generation_mode
-    for pdu in getattr(input_data, "pdus", []):
-        if not hasattr(pdu, "generation_mode") or not pdu.generation_mode:
-            pdu["generation_mode"] = args.generation_mode
+    for dataUnit in getattr(input_data, "dataUnits", []):
+        if not hasattr(dataUnit, "generation_mode") or not dataUnit.generation_mode:
+            dataUnit["generation_mode"] = args.generation_mode
 
     if not _validate_input_data(input_data):
         return 1
@@ -840,12 +840,12 @@ def main(argv=None) -> int:
             item_key="service",
         )
         generate_files(
-            "per_pdu",
+            "per_data_unit",
             input_data,
             input_base,
             output_base,
-            items=getattr(input_data, "pdus", []),
-            item_key="pdu",
+            items=getattr(input_data, "dataUnits", []),
+            item_key="dataUnit",
         )
 
         # Format all generated C++ files with clang-format

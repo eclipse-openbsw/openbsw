@@ -44,30 +44,25 @@ middleware-managed external storage, and the message records an external
 payload offset and the ``hasExternalPayload`` flag. ``Message`` also supports
 an ``ErrorState`` payload for error responses.
 
-Middleware PDU
---------------
+Data Unit
+---------
 
-A PDU (Protocol Data Unit) is a fixed-size block of bytes that carries signals
-between clusters. Unlike a ``Message``, a PDU is not queued or delivered: it is
-a single shared-memory slot that always holds the most recent value. A writer
-overwrites the slot, and any reader can sample it at any time. The size of each
-PDU is defined in the deployment model, and the generated code places one
-``DataUnit`` per PDU in shared memory.
-The PDUs are protected with a sequence lock like algorithm. The difference to
-a traditional sequence lock is that there is no writer-side locking. For this,
-a Writer Contract should be followed.
+A data unit is a fixed-size shared-memory slot containing the latest signal
+payload. The deployment defines its size; generated readers and writers
+serialize and deserialize its signals. Unlike a ``Message``, its payload is
+not queued. A data unit used for bus communication is a PDU.
 
-Only one writer may exist per PDU. A PDU is only owned by one application, so
-it makes no sense to have more than a single owner. The sequence lock
-uses only a core lock on the writer side to avoid live-locks. However, a
-second writer on a different core would corrupt the payload, as well as the
-sequence counting. Violating this contract leads to undefined behavior.
+Each data unit may have multiple readers but **at most one writer**. A core
+lock protects a write on the local core, but does not serialize writers across
+cores. Multiple writers can corrupt the payload and sequence counter, resulting
+in undefined behavior.
+
+See :doc:`../user/signal_interface` for configuration and generated interfaces.
 
 Sequence Lock
 -------------
 
-``DataUnit`` is a sequence-locked buffer made of an atomic sequence
-counter and the non-atomic payload.
+``DataUnit`` uses an atomic sequence counter to protect its non-atomic payload:
 
 * ``store()`` increments the counter to an odd value, copies the payload, then
   increments it again to an even value. An odd counter means a write is in
@@ -76,73 +71,45 @@ counter and the non-atomic payload.
   and reads the counter again. If both reads match, the copy is consistent.
   Otherwise a write overlapped the copy and the reader retries.
 
-Readers never block the writer, and the writer never waits for readers. The
-trade-off is that a reader may spin while a write is in progress.
-``load()`` returns the sequence number of the snapshot it read, which
-can be used to detect whether the snapshot differs from the previous one.
+Readers do not block the writer, but may spin while a write is in progress.
+``load()`` returns the snapshot's sequence number for detecting changes.
 
 Platform Obligations
 --------------------
 
-The sequence lock relies on two platform-provided functions in
-``middleware::concurrency``. If either is missing, linking fails.
+The platform must provide these functions in ``middleware::concurrency``:
 
-* ``atomicThreadFence()`` shall provide acquire/release ordering of the
-  payload accesses against the sequence counter, as seen by all cores that
-  access the PDU. It behaves like
-  ``std::atomic_thread_fence(std::memory_order_acq_rel)``. On hardware that
-  reorders loads or stores between cores (e.g. ARM, TriCore) this requires a
-  hardware barrier. A compiler barrier is sufficient only where the hardware
-  already guarantees this order (single core, x86). Release and acquire
-  accesses on the sequence counter do not order the non-atomic payload
-  accesses, so ``store()`` and ``load()`` use this fence to order the payload
-  against the counter.
-* ``spinLockOptimization()`` is called on every retry of ``load()``. It
-  lets a platform insert a CPU hint such as ``yield`` (ARM) or ``pause`` (x86)
-  into that loop, as well as a ``taskYield()`` (FreeRTOS). It may be empty,
-  although it is not recommended to leave the CPU on the loop 100% of
-  the time.
+* ``atomicThreadFence()`` orders payload accesses against the counter across
+  cores, like ``std::atomic_thread_fence(std::memory_order_acq_rel)``.
+  Hardware that reorders accesses requires a hardware barrier.
+* ``spinLockOptimization()`` is called on each ``load()`` retry. It can provide
+  a CPU or scheduler yield to reduce spinning.
 
-The qualifier interface used by the generated PDU reader is described in
+The qualifier interface used by generated readers is described in
 :doc:`../integration/integrating_middleware_into_ecu`.
 
 PDU Broker
 ----------
 
-The PDU broker connects the PDUs in shared memory to a bus. It is implemented by
-``PduBrokerConnection`` and has two directions.
+``PduBrokerConnection`` connects bus PDUs to shared memory:
 
-* **Transmit:** a PDU writer stores its PDU with ``commit()``, and its
-  transmission strategies push the PDU ID to a FIFO queue in shared memory.
-  ``processTransmissions()`` drains this queue in the order the IDs were queued,
-  so the broker never has to search shared memory for pending PDUs. For
-  each ID, the broker copies a consistent snapshot of the PDU into a local buffer
-  and passes it to ``IPduTxSink::submit()``.
-* **Receive:** the bus driver calls ``onReceive()`` with the ID and payload of a
-  received PDU. The broker stores the payload in shared memory, which increments
-  the sequence counter of the PDU.
+* **Transmit:** transmission strategies queue PDU IDs. ``processTransmissions()``
+  drains them in FIFO order and passes the latest snapshot to
+  ``IPduTxSink::submit()``. ``commit()`` stores the payload; it does not queue
+  an ID. The sink must consume or copy the snapshot before returning.
+* **Receive:** ``onReceive()`` stores a received payload by ID. It returns
+  ``false`` for an unknown ID or an incorrect payload size.
 
-The broker hands the PDUs over in commit order and removes each ID from the
-queue as soon as the PDU is handed over. IDs that are not PDU IDs are
-discarded. The sink owns everything after the hand-off: its backlog, retries,
-acknowledgements and what it drops, and it makes drops observable.
-``IPduTxSink::submit()`` returns nothing: the broker continues with the next
-PDU, so a slow or failing destination never blocks the PDUs behind it, and the
-shared queue holds no pending transmissions. A sink that serves
-independent destinations, such as CAN transmit buffers selected by ID, keeps a
-backlog per destination.
+The sink owns transmission backlog, retries and drops, and makes drops
+observable. Unknown queued IDs are discarded. The broker uses the generated
+``getPduAccessTable()``, sorted by ID, to find PDUs by binary search. Its
+function pointers resolve shared-memory slots per process.
 
-The broker reaches the PDUs through a table of function pointers generated from
-the deployment (``getPduAccessTable()``). PDU IDs are defined in the deployment,
-are unique and need not be sequential, so the generator sorts the table by ID
-and the broker finds a PDU with a binary search. This keeps
-``PduBrokerConnection`` independent of the number and size of the PDUs. The table
-holds no shared-memory addresses, so it is valid in every process.
+See :ref:`data-unit-pdu` for PDU configuration and transmission strategies.
 
 Thread Safety
 +++++++++++++
 
 The broker is the single consumer of the PDU ID queue. ``onReceive()`` and
-``processTransmissions()`` must be called from the same context. A PDU that
-the broker receives from the bus must not have a writer, because there must be
-exactly one writer per PDU (see `Middleware PDU`_).
+``processTransmissions()`` must be called from the same context. A data unit
+received from the bus must not have another writer (see `Data Unit`_).
