@@ -52,6 +52,13 @@
 #include "systems/DoCanSystem.h"
 #endif // defined(PLATFORM_SUPPORT_CAN) && defined(PLATFORM_SUPPORT_TRANSPORT)
 
+#if defined(PLATFORM_SUPPORT_XCP) && defined(PLATFORM_SUPPORT_CAN)
+#include "systems/XcpSystem.h"
+#ifdef PLATFORM_SUPPORT_ETHERNET
+#include "systems/XcpUdpSystem.h"
+#endif // PLATFORM_SUPPORT_ETHERNET
+#endif
+
 #if defined(PLATFORM_SUPPORT_TRANSPORT) && defined(PLATFORM_SUPPORT_UDS)
 #include "systems/UdsSystem.h"
 #endif // defined(PLATFORM_SUPPORT_TRANSPORT) && defined(PLATFORM_SUPPORT_UDS)
@@ -152,6 +159,14 @@ LifecycleManager lifecycleManager{
 #if defined(PLATFORM_SUPPORT_ETHERNET) && defined(PLATFORM_SUPPORT_CAN)
 ::etl::typed_storage<::systems::RoutingSystem> routingSystem;
 #endif // defined(PLATFORM_SUPPORT_ETHERNET) && defined(PLATFORM_SUPPORT_CAN)
+
+#if defined(PLATFORM_SUPPORT_XCP) && defined(PLATFORM_SUPPORT_CAN)
+::etl::typed_storage<::systems::XcpSharedMemory> xcpSharedMemory;
+::etl::typed_storage<::systems::XcpSystem> xcpCanSystem;
+#ifdef PLATFORM_SUPPORT_ETHERNET
+::etl::typed_storage<::systems::XcpUdpSystem> xcpUdpSystem;
+#endif // PLATFORM_SUPPORT_ETHERNET
+#endif
 
 #ifdef PLATFORM_SUPPORT_TRANSPORT
 ::etl::typed_storage<::transport::TransportSystem> transportSystem;
@@ -316,6 +331,19 @@ void startApp()
 #endif
 
     /* runlevel 6 */
+#if defined(PLATFORM_SUPPORT_XCP) && defined(PLATFORM_SUPPORT_CAN)
+    // EXAMPLE_START XcpWiring
+    ::systems::XcpSharedMemory& xcpMemory = xcpSharedMemory.create();
+    ::systems::XcpSystem& xcpCan
+        = xcpCanSystem.create(TASK_CAN, ::systems::getCanSystem(), xcpMemory);
+    lifecycleManager.addComponent("xcpCan", xcpCan, 6U);
+#ifdef PLATFORM_SUPPORT_ETHERNET
+    lifecycleManager.addComponent(
+        "xcpUdp", xcpUdpSystem.create(TASK_ETHERNET, xcpCan, xcpMemory), 6U);
+#endif // PLATFORM_SUPPORT_ETHERNET
+    // EXAMPLE_END XcpWiring
+#endif
+
 #ifdef PLATFORM_SUPPORT_ETHERNET
     lifecycleManager.addComponent("someip", someIpSystem.create(TASK_ETHERNET), 6U);
 #endif
