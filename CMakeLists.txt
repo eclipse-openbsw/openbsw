@@ -198,6 +198,8 @@ if (BUILD_EXECUTABLE STREQUAL "unitTest")
         add_subdirectory(libs/bsw/transportRouterSimple/test)
         add_subdirectory(libs/bsw/uds/test)
         add_subdirectory(libs/bsw/util/test)
+        add_subdirectory(libs/bsw/xcp/test)
+        add_subdirectory(executables/referenceApp/application/test)
 
         add_subdirectory(libs/safety/safeMonitor/test)
         add_subdirectory(libs/safety/safeUtils/test)
