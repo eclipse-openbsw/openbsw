@@ -104,6 +104,11 @@ private:
 {% endif %}
     {{ dataUnit.name }} pdu_;
 {% if dataUnit.transmission is defined %}
+    static constexpr uint8_t maxEnqueueRetryAttempts_{
+        {{ dataUnit.transmission.enqueue_retry_attempts }}U};
+    bool retryEnqueue_{false};
+    uint8_t retryAttempts_{0U};
+
     ::middleware::sig::core::TransmissionModeManager<
         ::middleware::sig::core::TransmissionMode<
             {{- render_transmission_mode(dataUnit.transmission.modeFalse.strategies) -}}

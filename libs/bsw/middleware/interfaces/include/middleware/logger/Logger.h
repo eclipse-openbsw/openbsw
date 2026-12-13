@@ -66,6 +66,8 @@ enum class Error : uint8_t
     PduOffsetOutOfBounds         = 16U,
     /** PDU payload exceeds frame capacity. */
     PduPayloadOutOfBounds        = 17U,
+    /** Outbound PDU queue is full. */
+    OutboundPduQueueFull         = 18U,
 };
 
 /**

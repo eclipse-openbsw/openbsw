@@ -965,8 +965,13 @@ definitions:
   transmission:
     type: object
     additionalProperties: false
-    required: [modeFalse, modeTrue]
+    required: [enqueue_retry_attempts, modeFalse, modeTrue]
     properties:
+      enqueue_retry_attempts:
+        type: integer
+        description: "Maximum number of queue enqueue attempts per scheduled send"
+        minimum: 1
+        maximum: 255
       modeFalse:
         $ref: "#/definitions/transmission_mode"
       modeTrue:
