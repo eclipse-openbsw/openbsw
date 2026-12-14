@@ -52,7 +52,61 @@ allocators:
 
 outbound_pdu_queue_size: 10
 
+# [signal-datatypes-start]
+datatypes:
+  - name: Speed
+    namespace: features::communication
+    kind: integer
+    type: uint16_t
+    bit_length: 16
+    phy_translation: {offset: 0.0, scaling_factor: 0.1}
+  - name: Gear
+    namespace: features::communication
+    kind: enum
+    type: uint8_t
+    bit_length: 2
+    parameters:
+      - {name: Park, value: 0}
+      - {name: Drive, value: 1}
+  - name: Lights
+    namespace: features::communication
+    kind: bitset
+    type: uint8_t
+    bit_length: 2
+    bits:
+      - {name: Left, position: 0}
+      - {name: Right, position: 1}
+# [signal-datatypes-end]
+
 dataUnits:
+  # [signal-data-unit-start]
+  - name: vehicleStatus
+    size: 3
+    namespace: features::communication
+    headers:
+      common: features/communication/vehicleStatusCommon.h
+      reader: features/communication/vehicleStatusReader.h
+      writer: features/communication/vehicleStatusWriter.h
+    signals:
+      - {name: speed, datatype: Speed}
+      - {name: gear, datatype: Gear, trigger_on_change: true}
+      - {name: lights, datatype: Lights}
+    # [signal-data-unit-end]
+    # [signal-pdu-start]
+    pdu_id: 2
+    writer_cluster: Core0
+    transmission:
+      enqueue_retry_attempts: 5
+      modeFalse:
+        strategies:
+          - cyclic: {ms: 100}
+          - event: {debounce_ms: 20, repetitions: 2, repetition_cycle: 50}
+      modeTrue:
+        strategies: []
+    # [signal-pdu-end]
+    # Keeps this writer example out of the mock build.
+    generation_mode: normal
+  # [signal-mock-start]
   - name: samplePduWithCrc
     pdu_id: 1
     size: 8
@@ -70,6 +124,7 @@ dataUnits:
         datatype: uint16_t
       - name: thirdSignal
         datatype: uint32_t
+  # [signal-mock-end]
 
 typeModules:
   - namespace: features::communication::DummyService
