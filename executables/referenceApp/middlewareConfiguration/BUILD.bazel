@@ -10,20 +10,20 @@
 # *******************************************************************************
 
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
-load("//bazel/config/build_variant:compatibility.bzl", "reference_app_posix_only")
+load("//bazel/config/build_variant:compatibility.bzl", "reference_app_only")
 load(
     "//libs/bsw/middleware/tools/cpp_generator:middleware_codegen.bzl",
     "middleware_codegen",
 )
 load(":generated_outputs.bzl", "GENERATED_OUTPUTS")
 
-# Bound by the posix platform to the middleware platform integration flags.
+# Bound by the platforms with middleware support to the middleware platform integration flags.
 cc_library(
     name = "middleware_concurrency",
     srcs = ["platform_integration/concurrency/src/ConcurrencyImpl.cpp"],
     hdrs = ["platform_integration/concurrency/include/middleware/concurrency/lock_types.h"],
     strip_include_prefix = "platform_integration/concurrency/include",
-    target_compatible_with = reference_app_posix_only(),
+    target_compatible_with = reference_app_only(),
     visibility = ["//libs/bsw/middleware:__pkg__"],
     deps = ["//libs/bsw/middleware:middleware_interfaces"],
 )
@@ -31,7 +31,7 @@ cc_library(
 cc_library(
     name = "middleware_logger",
     srcs = ["platform_integration/logger/src/LoggerImpl.cpp"],
-    target_compatible_with = reference_app_posix_only(),
+    target_compatible_with = reference_app_only(),
     visibility = ["//libs/bsw/middleware:__pkg__"],
     deps = [
         "//executables/referenceApp/application:demo_logger",
@@ -44,7 +44,7 @@ cc_library(
 cc_library(
     name = "middleware_os",
     srcs = ["platform_integration/os/src/OsDefinitions.cpp"],
-    target_compatible_with = reference_app_posix_only(),
+    target_compatible_with = reference_app_only(),
     visibility = ["//libs/bsw/middleware:__pkg__"],
     deps = [
         "//executables/referenceApp/asyncBinding:async_binding",
@@ -55,7 +55,7 @@ cc_library(
 cc_library(
     name = "middleware_time",
     srcs = ["platform_integration/time/src/SystemTimeProvider.cpp"],
-    target_compatible_with = reference_app_posix_only(),
+    target_compatible_with = reference_app_only(),
     visibility = ["//libs/bsw/middleware:__pkg__"],
     deps = [
         "//libs/bsw/bsp",
@@ -79,7 +79,7 @@ cc_library(
     srcs = ["src/MemoryLayout.cpp"],
     hdrs = ["include/MemoryLayout.h"],
     strip_include_prefix = "include",
-    target_compatible_with = reference_app_posix_only(),
+    target_compatible_with = reference_app_only(),
     visibility = ["//visibility:public"],
     deps = [
         ":middleware_configuration_generated",
