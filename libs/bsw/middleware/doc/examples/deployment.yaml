@@ -57,22 +57,22 @@ datatypes:
   - name: Speed
     namespace: features::communication
     kind: integer
-    type: uint16_t
-    bit_length: 16
-    phy_translation: {offset: 0.0, scaling_factor: 0.1}
+    underlyingType: uint16_t
+    bitLength: 16
+    phyTranslation: {offset: 0.0, scalingFactor: 0.1}
   - name: Gear
     namespace: features::communication
     kind: enum
-    type: uint8_t
-    bit_length: 2
+    underlyingType: uint8_t
+    bitLength: 2
     parameters:
       - {name: Park, value: 0}
       - {name: Drive, value: 1}
   - name: Lights
     namespace: features::communication
     kind: bitset
-    type: uint8_t
-    bit_length: 2
+    underlyingType: uint8_t
+    bitLength: 2
     bits:
       - {name: Left, position: 0}
       - {name: Right, position: 1}
@@ -83,10 +83,9 @@ dataUnits:
   - name: vehicleStatus
     size: 3
     namespace: features::communication
-    headers:
-      common: features/communication/vehicleStatusCommon.h
-      reader: features/communication/vehicleStatusReader.h
-      writer: features/communication/vehicleStatusWriter.h
+    commonInclude: features/communication/vehicleStatusCommon.h
+    readerInclude: features/communication/vehicleStatusReader.h
+    writerInclude: features/communication/vehicleStatusWriter.h
     signals:
       - {name: speed, datatype: Speed}
       - {name: gear, datatype: Gear, trigger_on_change: true}
@@ -111,10 +110,9 @@ dataUnits:
     pdu_id: 1
     size: 8
     namespace: features::communication
-    headers:
-      common: features/communication/samplePduWithCrcCommon.h
-      reader: features/communication/samplePduWithCrcReader.h
-      reader_mock: features/communication/samplePduWithCrcReaderMock.h
+    commonInclude: features/communication/samplePduWithCrcCommon.h
+    readerInclude: features/communication/samplePduWithCrcReader.h
+    readerMockInclude: features/communication/samplePduWithCrcReaderMock.h
     signals:
       - name: crc
         datatype: uint8_t

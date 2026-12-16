@@ -39,16 +39,16 @@ the box. For anything else, add an entry to the top-level ``datatypes`` list:
      - Fields
      - Use for
    * - ``integer``
-     - ``type``, ``bit_length``
+     - ``underlyingType``, ``bitLength``
      - Unsigned values narrower than their C++ type.
    * - ``array``
      - ``element_type``, ``length``
      - Fixed-size arrays of unsigned values.
    * - ``enum``
-     - ``type``, ``bit_length``, ``parameters``
+     - ``underlyingType``, ``bitLength``, ``parameters``
      - Named values.
    * - ``bitset``
-     - ``type``, ``bit_length``, ``bits``
+     - ``underlyingType``, ``bitLength``, ``bits``
      - Named flags.
 
 .. literalinclude:: ../examples/deployment.yaml
@@ -62,9 +62,9 @@ Physical values
 +++++++++++++++
 
 An ``integer`` datatype can convert between raw and physical values with
-``phy_translation`` (see ``Speed`` above).
+``phyTranslation`` (see ``Speed`` above).
 
-Physical value = ``raw * scaling_factor + offset``.
+Physical value = ``raw * scalingFactor + offset``.
 
 .. _data-unit-pdu:
 
@@ -84,7 +84,7 @@ Automatic transmission
    :dedent: 4
 
 * ``writer_cluster``: the cluster that owns the writer. Requires
-  ``headers.writer``.
+  ``writerInclude``.
 * ``modeFalse`` / ``modeTrue``: two transmission modes. ``modeFalse`` is active
   at startup; switch from code with ``setActiveCondition()``. An empty
   strategy list sends nothing.
@@ -115,7 +115,7 @@ Mocks for unit tests
 --------------------
 
 To get a mockable reader, set ``generation_mode: mock`` (or pass
-``--generation-mode mock`` to the generator) and add ``headers.reader_mock``:
+``--generation-mode mock`` to the generator) and add ``readerMockInclude``:
 
 .. literalinclude:: ../examples/deployment.yaml
    :language: yaml

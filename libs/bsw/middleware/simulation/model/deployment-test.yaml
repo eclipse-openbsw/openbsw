@@ -64,26 +64,26 @@ datatypes:
   - name: UInt4
     kind: integer
     namespace: org::test::signal
-    type: uint8_t
-    bit_length: 4
+    underlyingType: uint8_t
+    bitLength: 4
   - name: UInt5
     kind: integer
     namespace: org::test::bus
-    type: uint8_t
-    bit_length: 5
+    underlyingType: uint8_t
+    bitLength: 5
   - name: ScaledUInt5
     kind: integer
     namespace: org::test::signal
-    type: uint8_t
-    bit_length: 5
-    phy_translation:
+    underlyingType: uint8_t
+    bitLength: 5
+    phyTranslation:
       offset: 0.0
-      scaling_factor: 0.5
+      scalingFactor: 0.5
   - name: UInt60
     kind: integer
     namespace: org::test::signal
-    type: uint64_t
-    bit_length: 60
+    underlyingType: uint64_t
+    bitLength: 60
   - name: Bytes2
     kind: array
     namespace: org::test::signal
@@ -92,8 +92,8 @@ datatypes:
   - name: ExampleEnum
     kind: enum
     namespace: org::test::signal
-    type: uint8_t
-    bit_length: 7
+    underlyingType: uint8_t
+    bitLength: 7
     parameters:
       - name: Value0
         value: 0
@@ -104,8 +104,8 @@ datatypes:
   - name: ExampleBitset
     kind: bitset
     namespace: org::test::signal
-    type: uint8_t
-    bit_length: 5
+    underlyingType: uint8_t
+    bitLength: 5
     bits:
       - name: enabled
         position: 0
@@ -120,8 +120,8 @@ datatypes:
   - name: ExampleBitset64
     kind: bitset
     namespace: org::test::bus
-    type: uint64_t
-    bit_length: 64
+    underlyingType: uint64_t
+    bitLength: 64
     bits:
       - name: enabled
         position: 0
@@ -152,10 +152,9 @@ dataUnits:
       modeTrue:
         strategies: []
     namespace: org::test::signal
-    headers:
-      common: org/test/signal/samplePduWithCrcCommon.h
-      reader: org/test/signal/samplePduWithCrcReader.h
-      writer: org/test/signal/samplePduWithCrcWriter.h
+    commonInclude: org/test/signal/samplePduWithCrcCommon.h
+    readerInclude: org/test/signal/samplePduWithCrcReader.h
+    writerInclude: org/test/signal/samplePduWithCrcWriter.h
     signals:
       - name: crc
         datatype: uint8_t
@@ -179,10 +178,9 @@ dataUnits:
       modeTrue:
         strategies: []
     namespace: org::test::signal
-    headers:
-      common: org/test/signal/samplePduWithDatatypesCommon.h
-      reader: org/test/signal/samplePduWithDatatypesReader.h
-      writer: org/test/signal/samplePduWithDatatypesWriter.h
+    commonInclude: org/test/signal/samplePduWithDatatypesCommon.h
+    readerInclude: org/test/signal/samplePduWithDatatypesReader.h
+    writerInclude: org/test/signal/samplePduWithDatatypesWriter.h
     signals:
       - name: firstSignal
         datatype: ScaledUInt5
@@ -205,9 +203,8 @@ dataUnits:
     pdu_id: 30
     size: 8
     namespace: org::test::bus
-    headers:
-      common: org/test/bus/samplePduWithCrcFromBusCommon.h
-      reader: org/test/bus/samplePduWithCrcFromBusReader.h
+    commonInclude: org/test/bus/samplePduWithCrcFromBusCommon.h
+    readerInclude: org/test/bus/samplePduWithCrcFromBusReader.h
     signals:
       - name: crc
         datatype: uint8_t
@@ -223,9 +220,8 @@ dataUnits:
     pdu_id: 20
     size: 20
     namespace: org::test::bus
-    headers:
-      common: org/test/bus/samplePduWithDatatypesFromBusCommon.h
-      reader: org/test/bus/samplePduWithDatatypesFromBusReader.h
+    commonInclude: org/test/bus/samplePduWithDatatypesFromBusCommon.h
+    readerInclude: org/test/bus/samplePduWithDatatypesFromBusReader.h
     signals:
       - name: firstSignal
         datatype: UInt5

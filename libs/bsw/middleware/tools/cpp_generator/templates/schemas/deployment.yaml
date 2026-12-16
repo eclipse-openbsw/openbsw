@@ -257,26 +257,26 @@ definitions:
 
   integer_datatype:
     type: object
-    description: "Unsigned integer narrowed to bit_length bits"
+    description: "Unsigned integer narrowed to bitLength bits"
     additionalProperties: false
     required:
       - name
       - kind
-      - type
-      - bit_length
+      - underlyingType
+      - bitLength
       - namespace
     properties:
       name:
         $ref: "#/definitions/datatype_name"
       kind:
         const: integer
-      type:
+      underlyingType:
         $ref: "#/definitions/unsigned_integer_type"
-      bit_length:
+      bitLength:
         $ref: "#/definitions/datatype_bit_length"
       namespace:
         $ref: "#/definitions/datatype_namespace"
-      phy_translation:
+      phyTranslation:
         $ref: "#/definitions/phy_translation"
 
   array_datatype:
@@ -305,13 +305,13 @@ definitions:
 
   enum_datatype:
     type: object
-    description: "Scoped enum read from bit_length bits"
+    description: "Scoped enum read from bitLength bits"
     additionalProperties: false
     required:
       - name
       - kind
-      - type
-      - bit_length
+      - underlyingType
+      - bitLength
       - parameters
       - namespace
     properties:
@@ -321,9 +321,9 @@ definitions:
         const: enum
       namespace:
         $ref: "#/definitions/datatype_namespace"
-      type:
+      underlyingType:
         $ref: "#/definitions/unsigned_integer_type"
-      bit_length:
+      bitLength:
         $ref: "#/definitions/datatype_bit_length"
       parameters:
         type: array
@@ -333,13 +333,13 @@ definitions:
 
   bitset_datatype:
     type: object
-    description: "Named flags read from bit_length bits"
+    description: "Named flags read from bitLength bits"
     additionalProperties: false
     required:
       - name
       - kind
-      - type
-      - bit_length
+      - underlyingType
+      - bitLength
       - bits
       - namespace
     properties:
@@ -349,9 +349,9 @@ definitions:
         const: bitset
       namespace:
         $ref: "#/definitions/datatype_namespace"
-      type:
+      underlyingType:
         $ref: "#/definitions/unsigned_integer_type"
-      bit_length:
+      bitLength:
         $ref: "#/definitions/datatype_bit_length"
       bits:
         type: array
@@ -792,7 +792,6 @@ definitions:
           type: string
       commonInclude:
         type: string
-        description: "Include path of the generated common header"
       proxyInclude:
         type: string
         description: "Include path of the generated proxy header"
@@ -912,11 +911,11 @@ definitions:
     additionalProperties: false
     required:
       - offset
-      - scaling_factor
+      - scalingFactor
     properties:
       offset:
         type: number
-      scaling_factor:
+      scalingFactor:
         type: number
         not: {const: 0}
 
@@ -1003,18 +1002,12 @@ definitions:
             generation_mode: {const: mock}
           required: [generation_mode]
         then:
-          properties:
-            headers:
-              required: [reader_mock]
+          required: [readerMockInclude]
       - if:
           required: [transmission]
         then:
-          required: [pdu_id]
+          required: [pdu_id, writerInclude]
           properties:
-            headers:
-              required: [writer]
-              properties:
-                writer: {type: string, minLength: 1}
             generation_mode:
               const: normal
     required:
@@ -1022,7 +1015,8 @@ definitions:
       - namespace
       - size
       - signals
-      - headers
+      - commonInclude
+      - readerInclude
     properties:
       name:
         type: string
@@ -1056,25 +1050,18 @@ definitions:
         pattern: "^[A-Za-z][A-Za-z0-9]*$"
       transmission:
         $ref: "#/definitions/transmission"
-      headers:
-        type: object
-        additionalProperties: false
-        required:
-          - common
-          - reader
-        properties:
-          common:
-            type: string
-            minLength: 1
-          reader:
-            type: string
-            minLength: 1
-          reader_mock:
-            type: string
-            minLength: 1
-          writer:
-            type: string
-            minLength: 1
+      commonInclude:
+        type: string
+        minLength: 1
+      readerInclude:
+        type: string
+        minLength: 1
+      readerMockInclude:
+        type: string
+        minLength: 1
+      writerInclude:
+        type: string
+        minLength: 1
 
       signals:
         type: array

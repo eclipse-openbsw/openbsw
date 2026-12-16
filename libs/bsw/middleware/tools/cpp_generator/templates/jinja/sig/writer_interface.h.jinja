@@ -12,7 +12,7 @@
 {% from "macros/transmission_mode.jinja" import render_transmission_mode -%}
 #pragma once
 
-#include "{{ dataUnit.headers.common }}"
+#include "{{ dataUnit.commonInclude }}"
 {% if dataUnit.transmission is defined %}
 #include "middleware/sig/core/Transmission.h"
 #include "middleware/sig/core/TransmissionMode.h"
@@ -75,7 +75,7 @@ public:
      * \param value New signal value.
      */
     void write{{ signal.name | pascalCase }}({{ signal_param(signal) }});
-{% if signal.datatype.phy_translation %}
+{% if signal.datatype.phyTranslation %}
     /**
      * \brief Converts a physical value to the raw signal representation and stages it.
      *

@@ -18,7 +18,7 @@ namespace {{ datatype.namespace }}
 {
 
 {% if datatype.kind == "enum" %}
-enum class {{ datatype.name }} : {{ datatype.type }}
+enum class {{ datatype.name }} : {{ datatype.underlyingType }}
 {
     {% for value in datatype.parameters %}
     {{ value.name }} = {{ value.value }},
@@ -28,21 +28,21 @@ enum class {{ datatype.name }} : {{ datatype.type }}
 class {{ datatype.name }}
 {
 public:
-    explicit {{ datatype.name }}({{ datatype.type }} const rawValue) : bits_(rawValue)
+    explicit {{ datatype.name }}({{ datatype.underlyingType }} const rawValue) : bits_(rawValue)
     {}
 
     {% for bit in datatype.bits %}
     [[nodiscard]] inline bool test{{ bit.name | pascalCase }}() const { return bits_.test<{{ bit.position }}U>(); }
     {% endfor %}
 
-    [[nodiscard]] {{ datatype.type }} value() const { return bits_.value<{{ datatype.type }}>(); }
+    [[nodiscard]] {{ datatype.underlyingType }} value() const { return bits_.value<{{ datatype.underlyingType }}>(); }
 
     [[nodiscard]] bool operator==({{ datatype.name }} const& other) const { return bits_ == other.bits_; }
 
     [[nodiscard]] bool operator!=({{ datatype.name }} const& other) const { return !(*this == other); }
 
 private:
-    etl::bitset<{{ datatype.bit_length }}U> bits_;
+    etl::bitset<{{ datatype.bitLength }}U> bits_;
 };
 {% endif %}
 }  // namespace {{ datatype.namespace }}

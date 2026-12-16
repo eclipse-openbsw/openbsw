@@ -19,7 +19,7 @@ etl::array<{{ datatype.element_type }}, {{ datatype.length }}U>
 {%- elif datatype.kind in ["enum", "bitset"] -%}
 ::{{ datatype.namespace }}::{{ datatype.name }}
 {%- else -%}
-{{ datatype.type }}
+{{ datatype.underlyingType }}
 {%- endif -%}
 {%- endmacro -%}
 
@@ -34,6 +34,6 @@ const {{ signal_cpp_type(signal) }}{{ "&" if signal.datatype.kind in ["array", "
 {%- if datatype.kind == "array" -%}
 {{ signal_cpp_type(signal) }}{ {% for _ in range(datatype.length) %}{{ "0x%XU" | format(2 ** datatype.element_bits - 1) }}{{ ", " if not loop.last }}{% endfor %} }
 {%- else -%}
-static_cast<{{ signal_cpp_type(signal) }}>({{ "0x%XU" | format(2 ** datatype.bit_length - 1) }})
+static_cast<{{ signal_cpp_type(signal) }}>({{ "0x%XU" | format(2 ** datatype.bitLength - 1) }})
 {%- endif -%}
 {%- endmacro -%}

@@ -9,8 +9,8 @@
  ********************************************************************************/
 {% from "macros/common.jinja" import file_header %}{{ file_header() }}
 {% from "macros/signals.jinja" import signal_cpp_type -%}
-#include "{{ dataUnit.headers.reader }}"
-#include "{{ dataUnit.headers.common }}"
+#include "{{ dataUnit.readerInclude }}"
+#include "{{ dataUnit.commonInclude }}"
 
 #include <etl/array.h>
 #include <etl/bit_stream.h>
@@ -42,7 +42,7 @@ using middleware::sig::core::IQualifier;
 
     return {
 {% for signal in dataUnit.signals %}
-        ::middleware::sig::core::codec::readSignal<{{ signal_cpp_type(signal) }}, {{ signal.datatype.bit_length }}U>(reader){{ "," if not loop.last }}
+        ::middleware::sig::core::codec::readSignal<{{ signal_cpp_type(signal) }}, {{ signal.datatype.bitLength }}U>(reader){{ "," if not loop.last }}
 {% endfor -%}
     };
 }
