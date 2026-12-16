@@ -431,10 +431,10 @@ def generate_files(
                     resolved_template_name = PDU_MOCK_TEMPLATE_OVERRIDES[template_name]
             if template_type == "per_data_unit" and (
                 not getattr(item, "namespace", None)
-                or not getattr(getattr(item, "headers", None), "common", None)
+                or not getattr(item, "commonInclude", None)
                 or (
                     template_name.startswith("sig/writer_interface.")
-                    and not getattr(getattr(item, "headers", None), "writer", None)
+                    and not getattr(item, "writerInclude", None)
                 )
             ):
                 continue
@@ -534,10 +534,10 @@ def _resolve_output_paths(input_data) -> list[str]:
                     continue
             if template_type == "per_data_unit" and (
                 not getattr(item, "namespace", None)
-                or not getattr(getattr(item, "headers", None), "common", None)
+                or not getattr(item, "commonInclude", None)
                 or (
                     template_name.startswith("sig/writer_interface.")
-                    and not getattr(getattr(item, "headers", None), "writer", None)
+                    and not getattr(item, "writerInclude", None)
                 )
             ):
                 continue

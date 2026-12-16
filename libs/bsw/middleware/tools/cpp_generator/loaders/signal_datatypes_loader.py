@@ -35,14 +35,14 @@ def _check_datatype(datatype: dict) -> list[str]:
 
     name = datatype["name"]
     kind = datatype["kind"]
-    bit_length = datatype["bit_length"]
+    bit_length = datatype["bitLength"]
     errors: list[str] = []
 
-    type_bits = BUILTIN_BIT_LENGTHS[datatype["type"]]
+    type_bits = BUILTIN_BIT_LENGTHS[datatype["underlyingType"]]
     if bit_length > type_bits:
         errors.append(
-            f"datatype {name}: bit_length {bit_length} exceeds the width of "
-            f"{datatype['type']} ({type_bits})"
+            f"datatype {name}: bitLength {bit_length} exceeds the width of "
+            f"{datatype['underlyingType']} ({type_bits})"
         )
 
     if kind == "enum":
@@ -98,10 +98,10 @@ def emitted_datatypes(data: dict) -> list[dict]:
 
 
 def _resolve(datatype: dict) -> dict:
-    resolved = {"phy_translation": None, **datatype}
+    resolved = {"phyTranslation": None, **datatype}
     if datatype["kind"] == "array":
         resolved["element_bits"] = BUILTIN_BIT_LENGTHS[datatype["element_type"]]
-        resolved["bit_length"] = datatype["length"] * resolved["element_bits"]
+        resolved["bitLength"] = datatype["length"] * resolved["element_bits"]
     return resolved
 
 
@@ -113,8 +113,8 @@ def resolve_signal_datatypes(data: dict) -> None:
             {
                 "name": name,
                 "kind": "bool" if name == "bool" else "integer",
-                "type": name,
-                "bit_length": bit_length,
+                "underlyingType": name,
+                "bitLength": bit_length,
             }
         )
 

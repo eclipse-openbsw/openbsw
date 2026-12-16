@@ -171,7 +171,7 @@ The top-level keys are:
 | `cores` | No | Optional core groupings |
 | `dataUnits` | No | List of data units in shared memory |
 | `outbound_pdu_queue_size` | If a PDU has a `pdu_id` | Capacity (1 to 255) of the queue that notifies the PDU broker about committed PDUs |
-| `datatypes` | No | Datatypes of PDU signals (integer, enum, bitset with a `bit_length`; array with a `length`) |
+| `datatypes` | No | Datatypes of PDU signals (integer, enum, bitset with a `bitLength`; array with a `length`) |
 
 ### Allocators
 
@@ -361,7 +361,10 @@ Each entry of `dataUnits` has these keys:
 | `pdu_id` | No | PDU ID (0 to 4294967295) under which the PDU is announced to the PDU broker. It is required for PDUs with a `transmission` and for PDUs received from the bus. It must be unique across all PDUs, but need not be sequential. The generator reports a duplicate ID as an error. |
 | `size` | Yes | Payload size in bytes |
 | `namespace` | Yes | C++ namespace of the generated PDU types |
-| `headers` | Yes | Paths of the generated headers: `common` is required, `reader`, `reader_mock` and `writer` are optional. A PDU without `writer` is meant to be filled by the PDU broker with PDUs received from the bus. |
+| `commonInclude` | Yes | Include path of the generated common header |
+| `readerInclude` | Yes | Include path of the generated reader header |
+| `readerMockInclude` | No | Include path of the generated reader mock header (required in mock mode) |
+| `writerInclude` | No | Include path of the generated writer header. A PDU without `writerInclude` is meant to be filled by the PDU broker with PDUs received from the bus. |
 | `signals` | Yes | Signals with `name`, `datatype` (a built-in type or an entry of the top-level `datatypes`) and optional `trigger_on_change` |
 | `generation_mode` | No | `normal` (default) or `mock` |
 

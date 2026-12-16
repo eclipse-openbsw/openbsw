@@ -30,18 +30,18 @@ struct {{ dataUnit.name }}
 {% endfor %}
 
 {% for signal in dataUnit.signals %}
-{% if signal.datatype.phy_translation %}
+{% if signal.datatype.phyTranslation %}
     [[nodiscard]] double {{ signal.name }}ToPhysical() const;
 {% endif %}
 {% endfor %}
 };
 
 {% for signal in dataUnit.signals %}
-{% if signal.datatype.phy_translation %}
+{% if signal.datatype.phyTranslation %}
 inline double {{ dataUnit.name }}::{{ signal.name }}ToPhysical() const
 {
-    constexpr double offset = {{ signal.datatype.phy_translation.offset }};
-    constexpr double scaling_factor = {{ signal.datatype.phy_translation.scaling_factor }};
+    constexpr double offset = {{ signal.datatype.phyTranslation.offset }};
+    constexpr double scaling_factor = {{ signal.datatype.phyTranslation.scalingFactor }};
 
     return (static_cast<double>({{ signal.name }}) * scaling_factor) + offset;
 }

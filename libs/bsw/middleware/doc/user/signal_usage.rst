@@ -76,7 +76,7 @@ Staged changes are not visible until ``commit()`` is called.
 Physical values
 +++++++++++++++
 
-Signals with ``phy_translation`` get conversion helpers, as used above:
+Signals with ``phyTranslation`` get conversion helpers, as used above:
 ``<signal>ToPhysical()`` for reading and ``write<Signal>FromPhysical()`` for
 writing.
 
