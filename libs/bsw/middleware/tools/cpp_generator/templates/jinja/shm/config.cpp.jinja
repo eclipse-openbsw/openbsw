@@ -33,6 +33,8 @@
 namespace middleware::shm
 {
 
+{% set dataUnitsWithPduId = dataUnits | rejectattr('pduId', 'none') | sort(false, false, 'pduId') | list %}
+
 {% for allocator in allocators %}
 {{ allocator.name | capitalize }}Allocator& get{{ allocator.name | capitalize }}Allocator()
 {
@@ -55,7 +57,7 @@ MiddlewareQueue<QUEUE_TO_{{ cluster.name | upper }}_SIZE>* getQueueTo{{ cluster.
 
 {% endfor %}
 
-{% if has_pdu_ids %}
+{% if dataUnitsWithPduId %}
 OutboundPduQueue* getOutboundPduQueue()
 {
     return &getMemoryLayout().outboundPduQueue;
@@ -63,20 +65,19 @@ OutboundPduQueue* getOutboundPduQueue()
 
 {% endif %}
 {% for dataUnit in dataUnits %}
-{{ dataUnit.name | capitalize }}Pdu* get{{ dataUnit.name | capitalize }}()
+{{ dataUnit.name | capitalize }}* get{{ dataUnit.name | capitalize }}()
 {
-    return &getMemoryLayout().{{ dataUnit.name }};
+    return &getMemoryLayout().{{ dataUnit.name | lower }};
 }
 
 {% endfor %}
-{% set brokerPdus = dataUnits | selectattr('pdu_id', 'defined') | sort(attribute='pdu_id') | list %}
 ::etl::span<sig::core::PduAccess const> getPduAccessTable()
 {
-{% if brokerPdus %}
+{% if dataUnitsWithPduId %}
     // Sorted by PDU ID, as the broker searches it. The generator guarantees unique IDs.
-    static constexpr ::etl::array<sig::core::PduAccess, {{ brokerPdus | length }}U> TABLE = { {
-{% for dataUnit in brokerPdus %}
-        sig::core::makePduAccess<{{ dataUnit.size }}U, &get{{ dataUnit.name | capitalize }}>({{ dataUnit.pdu_id }}U),
+    static constexpr ::etl::array<sig::core::PduAccess, {{ dataUnitsWithPduId | length }}U> TABLE = { {
+{% for dataUnit in dataUnitsWithPduId %}
+        sig::core::makePduAccess<{{ dataUnit.size }}U, &get{{ dataUnit.name | capitalize }}>({{ dataUnit.pduId }}U),
 {% endfor %}
     } };
     return ::etl::span<sig::core::PduAccess const>(TABLE);

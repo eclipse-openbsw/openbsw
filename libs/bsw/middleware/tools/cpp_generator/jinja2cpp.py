@@ -339,6 +339,9 @@ def _resolve_memory_allocators(data) -> None:
 def build_context(input_data: dict, **additional) -> dict:
     """Build the standard template context with optional additional variables."""
     dataUnits = getattr(input_data, "dataUnits", [])
+    for dataUnit in dataUnits:
+        if "pduId" not in dataUnit:
+            dataUnit["pduId"] = dataUnit.get("pdu_id")
     context = {
         "clusters": input_data.clusters,
         "services": input_data.services,

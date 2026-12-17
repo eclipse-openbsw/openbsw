@@ -32,21 +32,23 @@
 namespace middleware::shm
 {
 
+{% set dataUnitsWithPduId = dataUnits | rejectattr('pduId', 'none') | sort(false, false, 'pduId') | list %}
+
 /** Size in bytes of the largest PDU, 0 if there is none. */
 inline constexpr size_t MAX_PDU_SIZE = {{ (dataUnits | map(attribute='size') | max) or 0 }}U;
 
-{% if has_pdu_ids %}
-{% for dataUnit in dataUnits if dataUnit.pdu_id is defined %}
-inline constexpr uint32_t PDU_ID_{{ dataUnit.name | upper }} = {{ dataUnit.pdu_id }}U;
+{% if dataUnitsWithPduId %}
+{% for dataUnit in dataUnitsWithPduId %}
+inline constexpr uint32_t PDU_ID_{{ dataUnit.name | upper }} = {{ dataUnit.pduId }}U;
 {% endfor %}
 
 {% endif %}
 {% for dataUnit in dataUnits %}
-using {{ dataUnit.name | capitalize }}Pdu = ::middleware::sig::core::DataUnit<{{ dataUnit.size }}U>;
+using {{ dataUnit.name | capitalize }} = ::middleware::sig::core::DataUnit<{{ dataUnit.size }}U>;
 {% endfor %}
 
 {% for dataUnit in dataUnits %}
-{{ dataUnit.name | capitalize }}Pdu* get{{ dataUnit.name | capitalize }}();
+{{ dataUnit.name | capitalize }}* get{{ dataUnit.name | capitalize }}();
 {% endfor %}
 
 /** Returns the access to every PDU, sorted by ascending PDU ID. */

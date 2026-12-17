@@ -31,6 +31,8 @@
 namespace middleware::shm
 {
 
+{% set dataUnitsWithPduId = dataUnits | rejectattr('pduId', 'none') | sort(false, false, 'pduId') | list %}
+
 template <size_t Size>
 using MiddlewareQueue =
     queue::Queue<queue::QueueTraits<svc::core::Message, Size, concurrency::ScopedECULock, uint8_t*>>;
@@ -38,7 +40,7 @@ using MiddlewareQueue =
 {% for cluster in clusters %}
 inline constexpr size_t QUEUE_TO_{{ cluster.name | upper }}_SIZE = {{ cluster.queueSize }}U;
 {% endfor %}
-{% if has_pdu_ids %}
+{% if dataUnitsWithPduId %}
 
 inline constexpr size_t OUTBOUND_PDU_QUEUE_SIZE = {{ outbound_pdu_queue_size }}U;
 
@@ -53,7 +55,7 @@ using PduBrokerConnection  = sig::core::PduBrokerConnection<OutboundPduQueue, MA
 {% for cluster in clusters %}
 MiddlewareQueue<QUEUE_TO_{{ cluster.name | upper }}_SIZE>* getQueueTo{{ cluster.name }}();
 {% endfor %}
-{% if has_pdu_ids %}
+{% if dataUnitsWithPduId %}
 
 OutboundPduQueue* getOutboundPduQueue();
 {% endif %}
