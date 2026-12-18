@@ -11,7 +11,7 @@
 
 
 # Add a TAP interface
-sudo ip tuntap add dev tap0 mode tap
+sudo ip tuntap add dev tap0 mode tap user "${SUDO_UID:-$(id -u)}"
 
 # Bring the TAP interface up
 sudo ip link set tap0 up
