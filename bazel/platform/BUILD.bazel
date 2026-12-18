@@ -205,7 +205,7 @@ platform(
         "--//bazel/config/features:ethernet=true",
         "--//bazel/config/features:io=true",
         "--//bazel/config/features:ipv6=false",
-        "--//bazel/config/features:middleware=false",
+        "--//bazel/config/features:middleware=true",
         "--//bazel/config/features:mpu=true",
         "--//bazel/config/features:rom_check=false",
         "--//bazel/config/features:storage=true",
@@ -255,6 +255,12 @@ platform(
         # ETL implementation
         "--//libs/bsw/loggerIntegration:etl_impl=//platforms/s32k1xx/etlImpl:etl_impl",
 
+        # Middleware
+        "--//libs/bsw/middleware:middleware_concurrency=//executables/referenceApp/middlewareConfiguration:middleware_concurrency",
+        "--//libs/bsw/middleware:middleware_logger=//executables/referenceApp/middlewareConfiguration:middleware_logger",
+        "--//libs/bsw/middleware:middleware_os=//executables/referenceApp/middlewareConfiguration:middleware_os",
+        "--//libs/bsw/middleware:middleware_time=//executables/referenceApp/middlewareConfiguration:middleware_time",
+
         # lwIP
         "--//libs/3rdparty/lwip:exclude_slipif=true",
         "--//libs/3rdparty/lwip:lwip_configuration=//executables/referenceApp/lwipConfiguration:lwip_configuration",
@@ -266,12 +272,6 @@ platform(
         "--//libs/bsw/uds:uds_configuration=//executables/referenceApp/udsConfiguration:uds_configuration",
         "--//libs/bsw/uds:transport_configuration=//executables/referenceApp/transportConfiguration:transport_configuration",
         "--//libs/bsw/transportRouterSimple:transport_configuration=//executables/referenceApp/transportConfiguration:transport_configuration",
-
-        # Disabled features (intentionally absent — explicit for auditability)
-        "--//libs/bsw/middleware:middleware_concurrency=//bazel/config:no_implementation",
-        "--//libs/bsw/middleware:middleware_logger=//bazel/config:no_implementation",
-        "--//libs/bsw/middleware:middleware_os=//bazel/config:no_implementation",
-        "--//libs/bsw/middleware:middleware_time=//bazel/config:no_implementation",
     ],
 )
 
