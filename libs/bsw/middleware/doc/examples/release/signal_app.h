@@ -12,8 +12,8 @@
 
 #include <features/communication/vehicleStatusCommon.h>
 #include <features/communication/vehicleStatusReader.h>
+#include <features/communication/vehicleStatusTypes.h>
 #include <features/communication/vehicleStatusWriter.h>
-#include <middleware/sig/Datatypes.h>
 #include <middleware/sig/qualifier.h>
 
 #include <cstdint>

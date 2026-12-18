@@ -21,8 +21,10 @@ Signal struct
 ``<DataUnitName>Common.h`` holds a plain struct with one member per signal,
 for example ``vehicleStatus`` with ``speed``, ``gear`` and ``lights``.
 
-Enum and bitset types live in ``middleware/sig/Datatypes.h``. Bitsets have a
-``test<BitName>()`` accessor per bit, for example ``lights.testLeft()``.
+Enum and bitset types live in the header of their type module, which the
+common header includes when it is listed in the data unit's ``typeIncludes``.
+Bitsets have a ``test<BitName>()`` accessor per bit, for
+example ``lights.testLeft()``.
 
 Reading signals
 ---------------

@@ -45,16 +45,27 @@ the box. For anything else, add an entry to the top-level ``datatypes`` list:
      - ``element_type``, ``length``
      - Fixed-size arrays of unsigned values.
    * - ``enum``
-     - ``underlyingType``, ``bitLength``, ``parameters``
+     - ``type``, ``bitLength``
      - Named values.
    * - ``bitset``
-     - ``underlyingType``, ``bitLength``, ``bits``
+     - ``type``
      - Named flags.
 
 .. literalinclude:: ../examples/deployment.yaml
    :language: yaml
    :start-after: [signal-datatypes-start]
    :end-before: [signal-datatypes-end]
+
+The C++ type of an ``enum`` or ``bitset`` datatype is declared in a type module
+(``typeModules``) as an ``EnumTypeDef`` or ``BitfieldTypeDef``; ``type`` is its
+fully qualified name. A bitset is read from ``bitSize`` bits, and each discrete
+whose ``value`` is a single bit is one named flag:
+
+.. literalinclude:: ../examples/deployment.yaml
+   :language: yaml
+   :start-after: [signal-type-module-start]
+   :end-before: [signal-type-module-end]
+   :dedent: 2
 
 Signed integers and floating-point signals are not supported.
 

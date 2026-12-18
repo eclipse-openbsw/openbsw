@@ -61,21 +61,12 @@ datatypes:
     bitLength: 16
     phyTranslation: {offset: 0.0, scalingFactor: 0.1}
   - name: Gear
-    namespace: features::communication
     kind: enum
-    underlyingType: uint8_t
+    type: features::communication::Gear
     bitLength: 2
-    parameters:
-      - {name: Park, value: 0}
-      - {name: Drive, value: 1}
   - name: Lights
-    namespace: features::communication
     kind: bitset
-    underlyingType: uint8_t
-    bitLength: 2
-    bits:
-      - {name: Left, position: 0}
-      - {name: Right, position: 1}
+    type: features::communication::Lights
 # [signal-datatypes-end]
 
 dataUnits:
@@ -86,6 +77,7 @@ dataUnits:
     commonInclude: features/communication/vehicleStatusCommon.h
     readerInclude: features/communication/vehicleStatusReader.h
     writerInclude: features/communication/vehicleStatusWriter.h
+    typeIncludes: [features/communication/vehicleStatusTypes.h]
     signals:
       - {name: speed, datatype: Speed}
       - {name: gear, datatype: Gear, trigger_on_change: true}
@@ -125,6 +117,24 @@ dataUnits:
   # [signal-mock-end]
 
 typeModules:
+  # [signal-type-module-start]
+  - namespace: features::communication
+    header: features/communication/vehicleStatusTypes.h
+    types:
+      - typeName: EnumTypeDef
+        name: Gear
+        underlyingType: uint8_t
+        enumerators:
+          - {name: Park, value: 0}
+          - {name: Drive, value: 1}
+      - typeName: BitfieldTypeDef
+        name: Lights
+        baseType: uint8_t
+        bitSize: 2
+        discretes:
+          - {name: Left, value: 0x1}
+          - {name: Right, value: 0x2}
+  # [signal-type-module-end]
   - namespace: features::communication::DummyService
     header: features/communication/dummy_serviceTypes.h
     types:

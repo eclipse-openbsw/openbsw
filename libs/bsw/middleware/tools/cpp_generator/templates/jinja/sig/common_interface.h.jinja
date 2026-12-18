@@ -13,10 +13,9 @@
 
 #include <cstdint>
 #include <etl/array.h>
-{% if signalDatatypes %}
-
-#include "middleware/sig/Datatypes.h"
-{% endif %}
+{% for header in dataUnit.typeIncludes %}
+#include "{{ header }}"
+{% endfor %}
 
 namespace {{ dataUnit.namespace }}
 {
