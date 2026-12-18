@@ -179,7 +179,7 @@ TEST_F(PduWriterSchedulingTest, FullQueueRetriesUpToConfiguredAttemptsAndKeepsCo
         << "No further retries are allowed after reaching the configured attempt limit";
 
     samplePduWithCrcBuffer payload{};
-    middleware::shm::getMemoryLayout().samplePduWithCrc.load(payload);
+    middleware::shm::getSamplepduwithcrc()->load(payload);
     EXPECT_EQ(payload[1], 0x90U) << "Queue failure must not roll back the shared payload";
 
     drain();
@@ -492,7 +492,7 @@ TEST_F(PduWriterSchedulingTest, DefaultCrcWriterEncodesAllBitsSet)
     samplePduWithCrcWriter writer{};
     writer.commit();
     samplePduWithCrcBuffer payload{};
-    middleware::shm::getMemoryLayout().samplePduWithCrc.load(payload);
+    middleware::shm::getSamplepduwithcrc()->load(payload);
     for (auto const byte : payload)
     {
         EXPECT_EQ(byte, 0xFFU) << "Default staged signals must encode as all bits set";

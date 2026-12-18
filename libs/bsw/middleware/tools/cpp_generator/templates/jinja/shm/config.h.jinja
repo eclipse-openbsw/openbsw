@@ -35,6 +35,8 @@
 namespace middleware::shm
 {
 
+{% set dataUnitsWithPduId = dataUnits | rejectattr('pduId', 'none') | sort(false, false, 'pduId') | list %}
+
 {% if mock_mode %}
 struct MemoryLayout;
 {% else %}
@@ -49,7 +51,7 @@ struct MemoryLayout
 {% for allocator in allocators %}
     uint8_t {{ allocator.name | lower }}AllocatorMutex{0U};
 {% endfor %}
-{% if has_pdu_ids %}
+{% if dataUnitsWithPduId %}
     uint8_t outboundPduQueueMutex{0U};
 {% endif %}
 {% for cluster in clusters %}
@@ -58,11 +60,11 @@ struct MemoryLayout
 {% for allocator in allocators %}
     {{ allocator.name | capitalize }}Allocator {{ allocator.name | lower }}Allocator{&{{ allocator.name | lower }}AllocatorMutex};
 {% endfor %}
-{% if has_pdu_ids %}
+{% if dataUnitsWithPduId %}
     OutboundPduQueue outboundPduQueue{&outboundPduQueueMutex};
 {% endif %}
 {% for dataUnit in dataUnits %}
-    {{ dataUnit.name | capitalize }}Pdu {{ dataUnit.name }};
+    {{ dataUnit.name | capitalize }} {{ dataUnit.name | lower }};
 {% endfor %}
 };
 {% endif %}
