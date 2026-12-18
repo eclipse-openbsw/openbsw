@@ -39,7 +39,7 @@ set(_RELEASE_GENERATED_HEADERS
     ${_RELEASE_GEN_INC}/features/communication/vehicleStatusCommon.h
     ${_RELEASE_GEN_INC}/features/communication/vehicleStatusReader.h
     ${_RELEASE_GEN_INC}/features/communication/vehicleStatusWriter.h
-    ${_RELEASE_GEN_INC}/middleware/sig/Datatypes.h)
+    ${_RELEASE_GEN_INC}/features/communication/vehicleStatusTypes.h)
 set(_RELEASE_GENERATED_SOURCES
     ${_RELEASE_GEN_SRC}/AllocatorSelectorDefinitions.cpp
     ${_RELEASE_GEN_SRC}/Core0Cluster.cpp
@@ -102,7 +102,7 @@ set(_TEST_GENERATED_HEADERS
     ${_TEST_GEN_INC}/features/communication/vehicleStatusCommon.h
     ${_TEST_GEN_INC}/features/communication/vehicleStatusReader.h
     ${_TEST_GEN_INC}/features/communication/vehicleStatusWriter.h
-    ${_TEST_GEN_INC}/middleware/sig/Datatypes.h)
+    ${_TEST_GEN_INC}/features/communication/vehicleStatusTypes.h)
 set(_TEST_GENERATED_SOURCES
     ${_TEST_GEN_SRC}/features/communication/dummy_serviceProxy.cpp
     ${_TEST_GEN_SRC}/features/communication/dummy_serviceSkeleton.cpp

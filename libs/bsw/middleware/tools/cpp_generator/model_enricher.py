@@ -87,7 +87,7 @@ def _enrich_cluster(cluster: dict) -> None:
 def enrich_model(data: dict) -> None:
     """Add the derived fields to *data* (the loaded deployment model) in place."""
     registry = load_type_modules(data)
-    resolve_signal_datatypes(data)
+    resolve_signal_datatypes(data, registry)
     for cluster in data["clusters"]:
         _enrich_cluster(cluster)
     for service in data["services"]:

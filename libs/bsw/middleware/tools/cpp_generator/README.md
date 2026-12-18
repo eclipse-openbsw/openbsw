@@ -106,8 +106,6 @@ include/generated_code/
       AllocatorsDefinitions.h
       QueueDefinitions.h
       PduDefinitions.h
-    sig/
-      Datatypes.h               # only if an enum or bitset datatype is declared
   <namespace-path>/
     <Service>Common.h           # one set per service
     <Service>Proxy.h
@@ -135,8 +133,7 @@ When `--generation-mode mock` is passed (or `generation_mode: mock` is set on a
 service or PDU in the deployment YAML), the generator produces the interface
 files needed for unit-test mocking:
 
-- Global: only `ClusterId.h`, `shm/AllocatorsDefinitions.h`, `shm/Config.h` and
-  `sig/Datatypes.h`
+- Global: only `ClusterId.h`, `shm/AllocatorsDefinitions.h` and `shm/Config.h`
 - Per-service: `*Common.h`, `*Proxy.h`, `*ProxyMock.h`, `*Skeleton.h`, and
   `*SkeletonMock.h`, plus the generated proxy and skeleton sources delegating
   to GMock singletons via CRTP registration.
@@ -171,7 +168,7 @@ The top-level keys are:
 | `cores` | No | Optional core groupings |
 | `dataUnits` | No | List of data units in shared memory |
 | `outbound_pdu_queue_size` | If a PDU has a `pdu_id` | Capacity (1 to 255) of the queue that notifies the PDU broker about committed PDUs |
-| `datatypes` | No | Datatypes of PDU signals (integer, enum, bitset with a `bitLength`; array with a `length`) |
+| `datatypes` | No | Datatypes of PDU signals (integer and enum with a `bitLength`; array with a `length`; enum and bitset refer to a `type` of a type module) |
 
 ### Allocators
 
@@ -290,14 +287,19 @@ typeModules:
             maxSize: 4
 ```
 
-Supported `typeName` values are `AliasTypeDef`, `EnumTypeDef`, `StringTypeDef`,
-`StructTypeDef` and `ArrayTypeDef` (an array without `maxSize` is an
-`etl::span`). Within a header the types are emitted grouped by kind in this
-order: aliases, enums, strings, structs, arrays, so a type may only refer to a
-type of an earlier group. Type modules are generated in mock mode as well.
+Supported `typeName` values are `AliasTypeDef`, `EnumTypeDef`,
+`BitfieldTypeDef`, `StringTypeDef`, `StructTypeDef` and `ArrayTypeDef` (an
+array without `maxSize` is an `etl::span`). A `BitfieldTypeDef` is an
+`etl::bitset` of `bitSize` bits constructed from a `baseType` value; each of
+its `discretes` whose `value` is a single bit (and whose optional `mask` equals
+the value) gets a `test<Name>()` accessor. Within a header the types are
+emitted grouped by kind in this order: aliases, enums, bitfields, strings,
+structs, arrays, so a type may only refer to a type of an earlier group. Type
+modules are generated in mock mode as well.
 
 The type modules are loaded and checked by `loaders/datatypes_loader.py`. It
-rejects duplicate type names and headers, a type that is emitted after a type
+rejects duplicate type names and headers, a bitfield whose `bitSize` exceeds its
+`baseType` or whose discretes do not fit in `bitSize`, a type that is emitted after a type
 that uses it, a type of another module whose header is missing from the module's
 `includes`, and a service that uses a datatype without listing its header in
 `typeIncludes`.
@@ -365,6 +367,7 @@ Each entry of `dataUnits` has these keys:
 | `readerInclude` | Yes | Include path of the generated reader header |
 | `readerMockInclude` | No | Include path of the generated reader mock header (required in mock mode) |
 | `writerInclude` | No | Include path of the generated writer header. A PDU without `writerInclude` is meant to be filled by the PDU broker with PDUs received from the bus. |
+| `typeIncludes` | No | Headers declaring the enum and bitset types of the signals, typically the `header` of a type module. The generator reports a signal whose type header is not listed. |
 | `signals` | Yes | Signals with `name`, `datatype` (a built-in type or an entry of the top-level `datatypes`) and optional `trigger_on_change` |
 | `generation_mode` | No | `normal` (default) or `mock` |
 
