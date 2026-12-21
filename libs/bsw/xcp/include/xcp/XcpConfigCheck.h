@@ -44,7 +44,7 @@ enum class ConfigError : uint8_t
 };
 
 /** Checks that the regions are usable by XcpMemoryMap: not empty, in range and disjoint. */
-ConfigError checkRegions(::etl::span<XcpMemoryRegion const> regions);
+ConfigError checkRegions(::etl::span<XcpMemoryRegion const> const& regions);
 
 /** Checks that both identifiers are 11 bit values and differ from each other. */
 ConfigError checkCanIds(uint16_t commandId, uint16_t responseId);

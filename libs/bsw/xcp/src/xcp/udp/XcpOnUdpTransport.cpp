@@ -11,15 +11,26 @@
 #include "xcp/udp/XcpOnUdpTransport.h"
 
 #include "xcp/IXcpPacketHandler.h"
+#include "xcp/XcpConstants.h"
 #include "xcp/XcpLogger.h"
 
+#include <etl/span.h>
+#include <ip/IPAddress.h>
 #include <udp/DatagramPacket.h>
 #include <udp/socket/AbstractDatagramSocket.h>
+#include <util/logger/Logger.h>
 
+#include <cstdint>
 #include <cstring>
 
 namespace xcp
 {
+namespace
+{
+// Masks and shifts to decompose a 16 bit little endian value into individual bytes.
+constexpr uint32_t LOW_BYTE_MASK = 0xFFU;
+constexpr uint32_t BYTE_SHIFT    = 8U;
+} // namespace
 
 XcpOnUdpTransport::XcpOnUdpTransport(::udp::AbstractDatagramSocket& socket)
 : _socket(socket)
@@ -84,6 +95,11 @@ void XcpOnUdpTransport::dataReceived(
         return;
     }
 
+    // A span avoids raw array/pointer indexing (the cppcoreguidelines bounds-safety checks only
+    // target C arrays and pointers); offset is always checked against received/HEADER_LENGTH
+    // below.
+    ::etl::span<uint8_t const> const datagram(&_rxBuffer[0U], received);
+
     // The sender becomes the master only once the datagram's first packet is well formed, so
     // a malformed datagram never changes the reply destination.
     bool senderAccepted = false;
@@ -98,8 +114,8 @@ void XcpOnUdpTransport::dataReceived(
             // NOLINTEND(cppcoreguidelines-pro-type-vararg)
             return;
         }
-        size_t const packetLength = static_cast<size_t>(_rxBuffer[offset])
-                                    | (static_cast<size_t>(_rxBuffer[offset + 1U]) << 8U);
+        size_t const packetLength = static_cast<size_t>(datagram[offset])
+                                    | (static_cast<size_t>(datagram[offset + 1U]) << 8U);
         offset += HEADER_LENGTH;
         if ((packetLength == 0U) || (packetLength > (received - offset)))
         {
@@ -118,7 +134,7 @@ void XcpOnUdpTransport::dataReceived(
             _hasMaster     = true;
             senderAccepted = true;
         }
-        _handler->packetReceived(::etl::span<uint8_t const>(&_rxBuffer[offset], packetLength));
+        _handler->packetReceived(datagram.subspan(offset, packetLength));
         offset += packetLength;
     }
 }
@@ -138,10 +154,10 @@ bool XcpOnUdpTransport::sendPacket(::etl::span<uint8_t const> const packet)
         return false;
     }
 
-    _txBuffer[0U] = static_cast<uint8_t>(packet.size() & 0xFFU);
-    _txBuffer[1U] = static_cast<uint8_t>(packet.size() >> 8U);
-    _txBuffer[2U] = static_cast<uint8_t>(_txCounter & 0xFFU);
-    _txBuffer[3U] = static_cast<uint8_t>(_txCounter >> 8U);
+    _txBuffer[0U] = static_cast<uint8_t>(packet.size() & LOW_BYTE_MASK);
+    _txBuffer[1U] = static_cast<uint8_t>(packet.size() >> BYTE_SHIFT);
+    _txBuffer[2U] = static_cast<uint8_t>(_txCounter & LOW_BYTE_MASK);
+    _txBuffer[3U] = static_cast<uint8_t>(_txCounter >> BYTE_SHIFT);
     (void)::std::memcpy(&_txBuffer[HEADER_LENGTH], packet.data(), packet.size());
     ++_txCounter;
 

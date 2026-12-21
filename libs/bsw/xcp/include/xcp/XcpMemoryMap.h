@@ -78,13 +78,14 @@ public:
      * \param lock optional lock held during each copy; must outlive the map
      */
     explicit XcpMemoryMap(
-        ::etl::span<XcpMemoryRegion const> regions, IXcpMemoryLock* lock = nullptr);
+        ::etl::span<XcpMemoryRegion const> const& regions, IXcpMemoryLock* lock = nullptr);
 
     /** Copies destination.size() bytes starting at \p address into \p destination. */
-    Result read(uint8_t extension, uint32_t address, ::etl::span<uint8_t> destination) const;
+    Result read(uint8_t extension, uint32_t address, ::etl::span<uint8_t> const& destination) const;
 
     /** Copies \p source to the memory starting at \p address. */
-    Result write(uint8_t extension, uint32_t address, ::etl::span<uint8_t const> source) const;
+    Result
+    write(uint8_t extension, uint32_t address, ::etl::span<uint8_t const> const& source) const;
 
 private:
     XcpMemoryRegion const* findRegion(uint8_t extension, uint32_t address, size_t length) const;

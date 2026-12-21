@@ -52,19 +52,19 @@ public:
     uint8_t getMtaExtension() const { return _mtaExtension; }
 
 private:
-    void handleConnect(::etl::span<uint8_t const> packet);
+    void handleConnect(::etl::span<uint8_t const> const& packet);
     void handleDisconnect();
     void handleGetStatus();
     void handleGetCommModeInfo();
-    void handleGetId(::etl::span<uint8_t const> packet);
-    void handleSetMta(::etl::span<uint8_t const> packet);
-    void handleUpload(::etl::span<uint8_t const> packet);
-    void handleShortUpload(::etl::span<uint8_t const> packet);
-    void handleDownload(::etl::span<uint8_t const> packet);
-    void handleShortDownload(::etl::span<uint8_t const> packet);
+    void handleGetId(::etl::span<uint8_t const> const& packet);
+    void handleSetMta(::etl::span<uint8_t const> const& packet);
+    void handleUpload(::etl::span<uint8_t const> const& packet);
+    void handleShortUpload(::etl::span<uint8_t const> const& packet);
+    void handleDownload(::etl::span<uint8_t const> const& packet);
+    void handleShortDownload(::etl::span<uint8_t const> const& packet);
 
     void upload(uint8_t extension, uint32_t address, uint8_t length);
-    void download(uint8_t extension, uint32_t address, ::etl::span<uint8_t const> data);
+    void download(uint8_t extension, uint32_t address, ::etl::span<uint8_t const> const& data);
 
     void sendResponse(size_t length);
     void sendOk();

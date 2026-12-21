@@ -10,6 +10,13 @@
 
 #include "xcp/XcpConfigCheck.h"
 
+#include "xcp/XcpMemoryMap.h"
+
+#include <etl/span.h>
+
+#include <cstddef>
+#include <cstdint>
+
 namespace xcp
 {
 namespace
@@ -23,7 +30,7 @@ uint64_t lastAddress(XcpMemoryRegion const& region)
 }
 } // namespace
 
-ConfigError checkRegions(::etl::span<XcpMemoryRegion const> const regions)
+ConfigError checkRegions(::etl::span<XcpMemoryRegion const> const& regions)
 {
     if (regions.empty())
     {

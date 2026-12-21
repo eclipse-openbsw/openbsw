@@ -14,8 +14,13 @@
 #include "xcp/XcpLogger.h"
 
 #include <can/canframes/CANFrame.h>
+#include <can/filter/IFilter.h>
 #include <can/transceiver/ICanTransceiver.h>
+#include <etl/span.h>
+#include <util/logger/Logger.h>
 
+#include <array>
+#include <cstdint>
 #include <cstring>
 
 namespace xcp
@@ -23,7 +28,7 @@ namespace xcp
 
 XcpOnCanTransport::XcpOnCanTransport(
     ::can::ICanTransceiver& transceiver, uint16_t const rxId, uint16_t const txId)
-: _transceiver(transceiver), _filter(), _handler(nullptr), _rxId(rxId), _txId(txId)
+: _transceiver(transceiver), _handler(nullptr), _rxId(rxId), _txId(txId)
 {
     _filter.add(_rxId);
 }
@@ -63,10 +68,10 @@ bool XcpOnCanTransport::sendPacket(::etl::span<uint8_t const> const packet)
         return false;
     }
 
-    uint8_t payload[MAX_CTO];
-    (void)::std::memset(&payload[0U], PADDING, sizeof(payload));
-    (void)::std::memcpy(&payload[0U], packet.data(), packet.size());
-    ::can::CANFrame const frame(_txId, &payload[0U], MAX_CTO);
+    ::std::array<uint8_t, MAX_CTO> payload{};
+    (void)::std::memset(payload.data(), PADDING, payload.size());
+    (void)::std::memcpy(payload.data(), packet.data(), packet.size());
+    ::can::CANFrame const frame(_txId, payload.data(), MAX_CTO);
     auto const result = _transceiver.write(frame);
     if (result != ::can::ICanTransceiver::ErrorCode::CAN_ERR_OK)
     {

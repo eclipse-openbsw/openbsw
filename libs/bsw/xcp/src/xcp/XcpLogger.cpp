@@ -10,4 +10,8 @@
 
 #include "xcp/XcpLogger.h"
 
+#include <util/logger/Logger.h>
+
+// The macro defines the mutable component-id storage that util::logger::Logger looks up by name.
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 DEFINE_LOGGER_COMPONENT(XCP)

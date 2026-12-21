@@ -10,6 +10,9 @@
 
 #include "xcp/XcpMemoryMap.h"
 
+#include <etl/span.h>
+
+#include <cstdint>
 #include <cstring>
 
 namespace xcp
@@ -37,6 +40,8 @@ public:
 
     ScopedMemoryLock(ScopedMemoryLock const&)            = delete;
     ScopedMemoryLock& operator=(ScopedMemoryLock const&) = delete;
+    ScopedMemoryLock(ScopedMemoryLock&&)                 = delete;
+    ScopedMemoryLock& operator=(ScopedMemoryLock&&)      = delete;
 
 private:
     IXcpMemoryLock* _lock;
@@ -44,7 +49,7 @@ private:
 } // namespace
 
 XcpMemoryMap::XcpMemoryMap(
-    ::etl::span<XcpMemoryRegion const> const regions, IXcpMemoryLock* const lock)
+    ::etl::span<XcpMemoryRegion const> const& regions, IXcpMemoryLock* const lock)
 : _regions(regions), _lock(lock)
 {}
 
@@ -62,7 +67,7 @@ XcpMemoryMap::findRegion(uint8_t const extension, uint32_t const address, size_t
         {
             continue;
         }
-        size_t const offset = static_cast<size_t>(address - region.address);
+        auto const offset = static_cast<size_t>(address - region.address);
         if ((offset < region.data.size()) && (length <= (region.data.size() - offset)))
         {
             return &region;
@@ -72,7 +77,7 @@ XcpMemoryMap::findRegion(uint8_t const extension, uint32_t const address, size_t
 }
 
 XcpMemoryMap::Result XcpMemoryMap::read(
-    uint8_t const extension, uint32_t const address, ::etl::span<uint8_t> const destination) const
+    uint8_t const extension, uint32_t const address, ::etl::span<uint8_t> const& destination) const
 {
     XcpMemoryRegion const* const region = findRegion(extension, address, destination.size());
     if (region == nullptr)
@@ -86,7 +91,7 @@ XcpMemoryMap::Result XcpMemoryMap::read(
 }
 
 XcpMemoryMap::Result XcpMemoryMap::write(
-    uint8_t const extension, uint32_t const address, ::etl::span<uint8_t const> const source) const
+    uint8_t const extension, uint32_t const address, ::etl::span<uint8_t const> const& source) const
 {
     XcpMemoryRegion const* const region = findRegion(extension, address, source.size());
     if (region == nullptr)

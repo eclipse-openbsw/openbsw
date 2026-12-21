@@ -11,7 +11,15 @@
 #include "xcp/XcpSlave.h"
 
 #include "xcp/IXcpTransport.h"
+#include "xcp/XcpConstants.h"
 #include "xcp/XcpLogger.h"
+#include "xcp/XcpMemoryMap.h"
+
+#include <etl/span.h>
+#include <util/logger/Logger.h>
+
+#include <cstddef>
+#include <cstdint>
 
 namespace
 {
@@ -20,11 +28,41 @@ constexpr size_t ADDRESS_EXTENSION_OFFSET = 3U;
 constexpr size_t ADDRESS_OFFSET           = 4U;
 constexpr size_t ADDRESSED_CMD_LENGTH     = 8U;
 
-uint32_t readLe32(::etl::span<uint8_t const> const data, size_t const offset)
+// Bit shifts to decompose a little endian 32 bit value into its four bytes.
+constexpr uint32_t BYTE_1_SHIFT = 8U;
+constexpr uint32_t BYTE_2_SHIFT = 16U;
+constexpr uint32_t BYTE_3_SHIFT = 24U;
+
+// Mask to extract the low byte of a 16 bit little endian value.
+constexpr uint32_t LOW_BYTE_MASK = 0xFFU;
+
+// Byte offsets within the CONNECT response: MAX_DTO high byte (low byte is byte 4, which is not
+// flagged as a magic number), PROTOCOL_LAYER_VERSION and TRANSPORT_LAYER_VERSION.
+constexpr size_t CONNECT_MAX_DTO_HIGH_BYTE_OFFSET = 5U;
+constexpr size_t CONNECT_PROTOCOL_VERSION_OFFSET  = 6U;
+constexpr size_t CONNECT_TRANSPORT_VERSION_OFFSET = 7U;
+
+// Byte offset and length of the GET_STATUS response.
+constexpr size_t GET_STATUS_SESSION_CONFIG_ID_OFFSET = 5U;
+constexpr size_t GET_STATUS_RESPONSE_LENGTH          = 6U;
+
+// Byte offsets within the GET_COMM_MODE_INFO response: MIN_ST, QUEUE_SIZE and DRIVER_VERSION.
+constexpr size_t COMM_MODE_MIN_ST_OFFSET         = 5U;
+constexpr size_t COMM_MODE_QUEUE_SIZE_OFFSET     = 6U;
+constexpr size_t COMM_MODE_DRIVER_VERSION_OFFSET = 7U;
+
+// Byte offsets of the last three bytes of the (always zero) identification length reported by
+// GET_ID; byte 4 is not flagged as a magic number.
+constexpr size_t GET_ID_LENGTH_BYTE_2_OFFSET = 5U;
+constexpr size_t GET_ID_LENGTH_BYTE_3_OFFSET = 6U;
+constexpr size_t GET_ID_LENGTH_BYTE_4_OFFSET = 7U;
+
+uint32_t readLe32(::etl::span<uint8_t const> const& data, size_t const offset)
 {
-    return static_cast<uint32_t>(data[offset]) | (static_cast<uint32_t>(data[offset + 1U]) << 8U)
-           | (static_cast<uint32_t>(data[offset + 2U]) << 16U)
-           | (static_cast<uint32_t>(data[offset + 3U]) << 24U);
+    return static_cast<uint32_t>(data[offset])
+           | (static_cast<uint32_t>(data[offset + 1U]) << BYTE_1_SHIFT)
+           | (static_cast<uint32_t>(data[offset + 2U]) << BYTE_2_SHIFT)
+           | (static_cast<uint32_t>(data[offset + 3U]) << BYTE_3_SHIFT);
 }
 } // namespace
 
@@ -78,7 +116,7 @@ void XcpSlave::packetReceived(::etl::span<uint8_t const> const packet)
     }
 }
 
-void XcpSlave::handleConnect(::etl::span<uint8_t const> const packet)
+void XcpSlave::handleConnect(::etl::span<uint8_t const> const& packet)
 {
     if (packet.size() < 2U)
     {
@@ -94,16 +132,16 @@ void XcpSlave::handleConnect(::etl::span<uint8_t const> const packet)
     ::util::logger::Logger::info(::util::logger::XCP, "CONNECT");
     // NOLINTEND(cppcoreguidelines-pro-type-vararg)
 
-    uint16_t const maxDto = _transport.getMaxDto();
-    _response[0U]         = pid::RES;
-    _response[1U]         = resource::CAL_PAG;
-    _response[2U]         = commModeBasic::OPTIONAL_INFO;
-    _response[3U]         = getMaxCto();
-    _response[4U]         = static_cast<uint8_t>(maxDto & 0xFFU);
-    _response[5U]         = static_cast<uint8_t>(maxDto >> 8U);
-    _response[6U]         = PROTOCOL_LAYER_VERSION;
-    _response[7U]         = TRANSPORT_LAYER_VERSION;
-    sendResponse(8U);
+    uint16_t const maxDto                       = _transport.getMaxDto();
+    _response[0U]                               = pid::RES;
+    _response[1U]                               = resource::CAL_PAG;
+    _response[2U]                               = commModeBasic::OPTIONAL_INFO;
+    _response[3U]                               = getMaxCto();
+    _response[4U]                               = static_cast<uint8_t>(maxDto & LOW_BYTE_MASK);
+    _response[CONNECT_MAX_DTO_HIGH_BYTE_OFFSET] = static_cast<uint8_t>(maxDto >> BYTE_1_SHIFT);
+    _response[CONNECT_PROTOCOL_VERSION_OFFSET]  = PROTOCOL_LAYER_VERSION;
+    _response[CONNECT_TRANSPORT_VERSION_OFFSET] = TRANSPORT_LAYER_VERSION;
+    sendResponse(MIN_CTO);
 }
 
 void XcpSlave::handleDisconnect()
@@ -121,9 +159,9 @@ void XcpSlave::handleGetStatus()
     _response[1U] = 0U; // session status
     _response[2U] = 0U; // resource protection status: nothing locked
     _response[3U] = 0U;
-    _response[4U] = 0U; // session configuration id
-    _response[5U] = 0U;
-    sendResponse(6U);
+    _response[4U] = 0U;                                  // session configuration id, low byte
+    _response[GET_STATUS_SESSION_CONFIG_ID_OFFSET] = 0U; // session configuration id, high byte
+    sendResponse(GET_STATUS_RESPONSE_LENGTH);
 }
 
 void XcpSlave::handleGetCommModeInfo()
@@ -132,14 +170,14 @@ void XcpSlave::handleGetCommModeInfo()
     _response[1U] = 0U;
     _response[2U] = 0U; // COMM_MODE_OPTIONAL: no master block mode, no interleaved mode
     _response[3U] = 0U;
-    _response[4U] = 0U; // MAX_BS
-    _response[5U] = 0U; // MIN_ST
-    _response[6U] = 0U; // QUEUE_SIZE
-    _response[7U] = DRIVER_VERSION;
-    sendResponse(8U);
+    _response[4U] = 0U;                              // MAX_BS
+    _response[COMM_MODE_MIN_ST_OFFSET]         = 0U; // MIN_ST
+    _response[COMM_MODE_QUEUE_SIZE_OFFSET]     = 0U; // QUEUE_SIZE
+    _response[COMM_MODE_DRIVER_VERSION_OFFSET] = DRIVER_VERSION;
+    sendResponse(MIN_CTO);
 }
 
-void XcpSlave::handleGetId(::etl::span<uint8_t const> const packet)
+void XcpSlave::handleGetId(::etl::span<uint8_t const> const& packet)
 {
     if (packet.size() < 2U)
     {
@@ -148,18 +186,18 @@ void XcpSlave::handleGetId(::etl::span<uint8_t const> const packet)
     }
 
     // No identification is available yet, which is reported with length 0.
-    _response[0U] = pid::RES;
-    _response[1U] = 0U;
-    _response[2U] = 0U;
-    _response[3U] = 0U;
-    _response[4U] = 0U;
-    _response[5U] = 0U;
-    _response[6U] = 0U;
-    _response[7U] = 0U;
-    sendResponse(8U);
+    _response[0U]                          = pid::RES;
+    _response[1U]                          = 0U;
+    _response[2U]                          = 0U;
+    _response[3U]                          = 0U;
+    _response[4U]                          = 0U;
+    _response[GET_ID_LENGTH_BYTE_2_OFFSET] = 0U;
+    _response[GET_ID_LENGTH_BYTE_3_OFFSET] = 0U;
+    _response[GET_ID_LENGTH_BYTE_4_OFFSET] = 0U;
+    sendResponse(MIN_CTO);
 }
 
-void XcpSlave::handleSetMta(::etl::span<uint8_t const> const packet)
+void XcpSlave::handleSetMta(::etl::span<uint8_t const> const& packet)
 {
     if (packet.size() < ADDRESSED_CMD_LENGTH)
     {
@@ -172,7 +210,7 @@ void XcpSlave::handleSetMta(::etl::span<uint8_t const> const packet)
     sendOk();
 }
 
-void XcpSlave::handleUpload(::etl::span<uint8_t const> const packet)
+void XcpSlave::handleUpload(::etl::span<uint8_t const> const& packet)
 {
     if (packet.size() < 2U)
     {
@@ -183,7 +221,7 @@ void XcpSlave::handleUpload(::etl::span<uint8_t const> const packet)
     upload(_mtaExtension, _mtaAddress, packet[1U]);
 }
 
-void XcpSlave::handleShortUpload(::etl::span<uint8_t const> const packet)
+void XcpSlave::handleShortUpload(::etl::span<uint8_t const> const& packet)
 {
     if (packet.size() < ADDRESSED_CMD_LENGTH)
     {
@@ -194,7 +232,7 @@ void XcpSlave::handleShortUpload(::etl::span<uint8_t const> const packet)
     upload(packet[ADDRESS_EXTENSION_OFFSET], readLe32(packet, ADDRESS_OFFSET), packet[1U]);
 }
 
-void XcpSlave::handleDownload(::etl::span<uint8_t const> const packet)
+void XcpSlave::handleDownload(::etl::span<uint8_t const> const& packet)
 {
     if (packet.size() < 2U)
     {
@@ -217,7 +255,7 @@ void XcpSlave::handleDownload(::etl::span<uint8_t const> const packet)
     download(_mtaExtension, _mtaAddress, packet.subspan(2U, length));
 }
 
-void XcpSlave::handleShortDownload(::etl::span<uint8_t const> const packet)
+void XcpSlave::handleShortDownload(::etl::span<uint8_t const> const& packet)
 {
     if (packet.size() < ADDRESSED_CMD_LENGTH)
     {
@@ -265,7 +303,7 @@ void XcpSlave::upload(uint8_t const extension, uint32_t const address, uint8_t c
 }
 
 void XcpSlave::download(
-    uint8_t const extension, uint32_t const address, ::etl::span<uint8_t const> const data)
+    uint8_t const extension, uint32_t const address, ::etl::span<uint8_t const> const& data)
 {
     switch (_memoryMap.write(extension, address, data))
     {
@@ -293,7 +331,9 @@ void XcpSlave::sendResponse(size_t const length)
 {
     if (!_transport.sendPacket(::etl::span<uint8_t const>(&_response[0U], length)))
     {
+        // NOLINTBEGIN(cppcoreguidelines-pro-type-vararg)
         ::util::logger::Logger::warn(::util::logger::XCP, "XCP response send failed");
+        // NOLINTEND(cppcoreguidelines-pro-type-vararg)
     }
 }
 
