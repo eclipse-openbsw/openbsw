@@ -27,7 +27,13 @@ public:
 
     /**
      * Sends a single XCP packet (starting with the PID) to the connected master.
-     * \return true if the packet has been handed over to the bus
+     * \return true if the packet was handed over to the bus.
+     *
+     * A false return only reports response delivery failure. Memory writes and
+     * session state are applied by XcpSlave before this method is called and are
+     * not rolled back when sending fails. Integrators must treat a lost positive
+     * response as an uncertain retry: the master may retry the command, but it
+     * must not assume that a memory write was prevented.
      */
     virtual bool sendPacket(::etl::span<uint8_t const> packet) = 0;
 

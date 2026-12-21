@@ -9,6 +9,7 @@
  ********************************************************************************/
 
 #include "systems/XcpSystem.h"
+#include "systems/XcpUdpSystem.h"
 
 #include <async/AsyncMock.h>
 #include <async/LockMock.h>
@@ -16,6 +17,7 @@
 #include <can/canframes/CANFrame.h>
 #include <can/transceiver/ICanTransceiverMock.h>
 #include <lifecycle/LifecycleComponentCallbackMock.h>
+#include <udp/socket/AbstractDatagramSocketMock.h>
 #include <xcp/TestLogger.h>
 
 #include <gmock/gmock.h>
@@ -28,6 +30,9 @@ namespace
 {
 using ::testing::_;
 using ::testing::Invoke;
+using ::testing::Eq;
+using ::testing::IsNull;
+using ::testing::Pointee;
 using ::testing::Ref;
 using ::testing::Return;
 using ::testing::StrictMock;
@@ -506,5 +511,74 @@ TEST_F(XcpSystemInvalidConfigTest, equalCanIdsAreRejected)
         "XCP on CAN disabled: invalid configuration (CAN command and response identifiers are "
         "equal)",
         _logger.entries[0U].message);
+}
+
+class XcpUdpSystemTest : public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        _can.initCallback(_canCallback);
+        EXPECT_CALL(_canCallback, transitionDone(Ref(_can)));
+        _can.init();
+        _udp.initCallback(_udpCallback);
+        EXPECT_CALL(_udpCallback, transitionDone(Ref(_udp)));
+        _udp.init();
+    }
+
+    static constexpr ::async::ContextType CONTEXT = 2U;
+    ::xcp::TestLogger _logger;
+    ::testing::NiceMock<::async::LockMock> _lock;
+    StrictMock<CanSystemMock> _canSystem;
+    StrictMock<::can::ICanTransceiverMock> _transceiver;
+    StrictMock<::lifecycle::LifecycleComponentCallbackMock> _canCallback;
+    StrictMock<::lifecycle::LifecycleComponentCallbackMock> _udpCallback;
+    ::systems::XcpSharedMemory _memory;
+    ::systems::XcpSystem _can{CONTEXT, _canSystem, _memory};
+    StrictMock<::udp::AbstractDatagramSocketMock> _socket;
+    ::systems::XcpUdpSystem _udp{
+        CONTEXT,
+        _can,
+        _memory,
+        _socket,
+        {::ip::make_ip4(192U, 168U, 0U, 201U), 5555U}};
+};
+
+TEST_F(XcpUdpSystemTest, bindFailureLeavesUdpInactiveAndShutdownCompletes)
+{
+    EXPECT_CALL(_socket, bind(_, 5555U))
+        .WillOnce(Return(::udp::AbstractDatagramSocket::ErrorCode::UDP_SOCKET_NOT_OK));
+    EXPECT_CALL(_socket, close());
+    EXPECT_CALL(_udpCallback, transitionDone(Ref(_udp)));
+    _udp.run();
+    EXPECT_THAT(_socket.getDataListener(), IsNull());
+
+    EXPECT_CALL(_udpCallback, transitionDone(Ref(_udp)));
+    _udp.shutdown();
+}
+
+TEST_F(XcpUdpSystemTest, shutdownAndRestartCleanlyRebindsTheSocket)
+{
+    EXPECT_CALL(_canSystem, getCanTransceiver(::busid::CAN_0)).WillOnce(Return(&_transceiver));
+    EXPECT_CALL(_socket, bind(_, 5555U))
+        .WillOnce(Return(::udp::AbstractDatagramSocket::ErrorCode::UDP_SOCKET_OK));
+    EXPECT_CALL(_udpCallback, transitionDone(Ref(_udp)));
+    _udp.run();
+    EXPECT_NE(nullptr, _socket.getDataListener());
+
+    EXPECT_CALL(_socket, close());
+    EXPECT_CALL(_udpCallback, transitionDone(Ref(_udp)));
+    _udp.shutdown();
+    EXPECT_THAT(_socket.getDataListener(), IsNull());
+
+    EXPECT_CALL(_canSystem, getCanTransceiver(::busid::CAN_0)).WillOnce(Return(&_transceiver));
+    EXPECT_CALL(_socket, bind(_, 5555U))
+        .WillOnce(Return(::udp::AbstractDatagramSocket::ErrorCode::UDP_SOCKET_OK));
+    EXPECT_CALL(_udpCallback, transitionDone(Ref(_udp)));
+    _udp.run();
+
+    EXPECT_CALL(_socket, close());
+    EXPECT_CALL(_udpCallback, transitionDone(Ref(_udp)));
+    _udp.shutdown();
 }
 } // namespace

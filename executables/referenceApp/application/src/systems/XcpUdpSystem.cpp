@@ -10,6 +10,7 @@
 
 #include "systems/XcpUdpSystem.h"
 
+#include <udp/socket/AbstractDatagramSocket.h>
 #include <xcp/XcpConfigCheck.h>
 #include <xcp/XcpLogger.h>
 
@@ -26,6 +27,26 @@ XcpUdpSystem::XcpUdpSystem(
 , _memory(memory)
 , _config(config)
 , _udpSocket()
+, _udpSocketRef(_udpSocket)
+, _udpTransport()
+, _udpSlave()
+{
+    setTransitionContext(context);
+}
+
+XcpUdpSystem::XcpUdpSystem(
+    ::async::ContextType const context,
+    XcpSystem const& xcpCan,
+    XcpSharedMemory& memory,
+    ::udp::AbstractDatagramSocket& socket,
+    XcpUdpConfig const& config)
+: _context(context)
+, _timeout()
+, _xcpCan(xcpCan)
+, _memory(memory)
+, _config(config)
+, _udpSocket()
+, _udpSocketRef(socket)
 , _udpTransport()
 , _udpSlave()
 {
@@ -62,7 +83,7 @@ void XcpUdpSystem::run()
 {
     if (configurationUsable())
     {
-        _udpTransport.create(_udpSocket);
+        _udpTransport.create(_udpSocketRef);
         _udpSlave.create(*_udpTransport, _memory.memoryMap());
         if (_udpTransport->start(*_udpSlave, _config.bindAddress, _config.port))
         {

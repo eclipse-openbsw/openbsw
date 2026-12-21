@@ -314,6 +314,8 @@ application. A ``CONNECT`` can then be sent from Python:
     print(s.recvfrom(300)[0].hex(" "))
 
 A tool such as `pyxcp <https://github.com/christoph2/pyxcp>`_ can be used as a complete master.
+pyxcp is optional external software, licensed under LGPL-3.0-or-later. It is not bundled by
+this module and is not a build or runtime dependency.
 
 Unit tests
 ----------

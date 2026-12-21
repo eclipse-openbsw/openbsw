@@ -289,6 +289,18 @@ TEST_F(XcpSlaveTest, downloadWritesAtMtaAndAdvancesIt)
     EXPECT_EQ(0xC2U, _ram[4U]);
 }
 
+TEST_F(XcpSlaveTest, downloadUpdateIsNotRolledBackWhenResponseSendFails)
+{
+    connect();
+    send({cmd::SET_MTA, 0U, 0U, 0U, 0x02U, 0x10U, 0U, 0U});
+    ON_CALL(_transport, sendPacket(_)).WillByDefault(Return(false));
+
+    send({cmd::DOWNLOAD, 1U, 0xC3U});
+
+    EXPECT_EQ(0xC3U, _ram[2U]);
+    EXPECT_EQ(0x1003U, _slave.getMtaAddress());
+}
+
 TEST_F(XcpSlaveTest, downloadToReadOnlyRegionIsWriteProtected)
 {
     connect();

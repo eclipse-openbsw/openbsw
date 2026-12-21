@@ -23,6 +23,11 @@
 
 #include <cstdint>
 
+namespace udp
+{
+class AbstractDatagramSocket;
+}
+
 namespace systems
 {
 /**
@@ -46,6 +51,12 @@ public:
         XcpSystem const& xcpCan,
         XcpSharedMemory& memory,
         XcpUdpConfig const& config = XcpUdpConfig());
+    XcpUdpSystem(
+        ::async::ContextType context,
+        XcpSystem const& xcpCan,
+        XcpSharedMemory& memory,
+        ::udp::AbstractDatagramSocket& socket,
+        XcpUdpConfig const& config);
 
     void init() override;
     void run() override;
@@ -61,6 +72,7 @@ private:
     XcpSharedMemory& _memory;
     XcpUdpConfig const _config;
     ::udp::LwipDatagramSocket _udpSocket;
+    ::udp::AbstractDatagramSocket& _udpSocketRef;
     ::etl::typed_storage<::xcp::XcpOnUdpTransport> _udpTransport;
     ::etl::typed_storage<::xcp::XcpSlave> _udpSlave;
     bool _counterScheduled{false};

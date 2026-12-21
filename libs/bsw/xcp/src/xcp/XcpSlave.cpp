@@ -291,7 +291,10 @@ void XcpSlave::download(
 
 void XcpSlave::sendResponse(size_t const length)
 {
-    (void)_transport.sendPacket(::etl::span<uint8_t const>(&_response[0U], length));
+    if (!_transport.sendPacket(::etl::span<uint8_t const>(&_response[0U], length)))
+    {
+        ::util::logger::Logger::warn(::util::logger::XCP, "XCP response send failed");
+    }
 }
 
 void XcpSlave::sendOk()
