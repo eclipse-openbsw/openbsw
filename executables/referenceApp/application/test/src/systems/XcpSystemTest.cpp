@@ -29,8 +29,8 @@
 namespace
 {
 using ::testing::_;
-using ::testing::Invoke;
 using ::testing::Eq;
+using ::testing::Invoke;
 using ::testing::IsNull;
 using ::testing::Pointee;
 using ::testing::Ref;
@@ -537,11 +537,7 @@ protected:
     ::systems::XcpSystem _can{CONTEXT, _canSystem, _memory};
     StrictMock<::udp::AbstractDatagramSocketMock> _socket;
     ::systems::XcpUdpSystem _udp{
-        CONTEXT,
-        _can,
-        _memory,
-        _socket,
-        {::ip::make_ip4(192U, 168U, 0U, 201U), 5555U}};
+        CONTEXT, _can, _memory, _socket, {::ip::make_ip4(192U, 168U, 0U, 201U), 5555U}};
 };
 
 TEST_F(XcpUdpSystemTest, bindFailureLeavesUdpInactiveAndShutdownCompletes)
