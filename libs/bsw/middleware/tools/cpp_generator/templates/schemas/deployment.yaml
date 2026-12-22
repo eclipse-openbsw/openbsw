@@ -85,7 +85,7 @@ properties:
     items:
       $ref: "#/definitions/dataUnit"
 
-  outbound_pdu_queue_size:
+  outboundPduQueueSize:
     type: integer
     description: "Capacity of the shared queue used to notify the PDU broker about committed PDUs"
     minimum: 1
@@ -99,10 +99,10 @@ allOf:
         dataUnits:
           contains:
             required:
-              - pdu_id
+              - pduId
     then:
       required:
-        - outbound_pdu_queue_size
+        - outboundPduQueueSize
 
 definitions:
   cluster:
@@ -1011,7 +1011,7 @@ definitions:
       - if:
           required: [transmission]
         then:
-          required: [pdu_id, writerInclude]
+          required: [pduId, writerInclude]
           properties:
             generation_mode:
               const: normal
@@ -1027,7 +1027,7 @@ definitions:
         type: string
         description: "PDU buffer name"
         pattern: "^[A-Za-z][A-Za-z0-9_]*$"
-      pdu_id:
+      pduId:
         type: integer
         description: >-
           Deployment-defined id under which the PDU is announced to the PDU broker.

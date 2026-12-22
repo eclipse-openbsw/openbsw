@@ -55,7 +55,7 @@ MiddlewareQueue<QUEUE_TO_{{ cluster.name | upper }}_SIZE>* getQueueTo{{ cluster.
 
 {% endfor %}
 
-{% if has_pdu_ids %}
+{% if hasPduIds %}
 OutboundPduQueue* getOutboundPduQueue()
 {
     return &getMemoryLayout().outboundPduQueue;
@@ -69,14 +69,14 @@ OutboundPduQueue* getOutboundPduQueue()
 }
 
 {% endfor %}
-{% set brokerPdus = dataUnits | selectattr('pdu_id', 'defined') | sort(attribute='pdu_id') | list %}
+{% set brokerPdus = dataUnits | selectattr('pduId', 'defined') | sort(attribute='pduId') | list %}
 ::etl::span<sig::core::PduAccess const> getPduAccessTable()
 {
 {% if brokerPdus %}
     // Sorted by PDU ID, as the broker searches it. The generator guarantees unique IDs.
     static constexpr ::etl::array<sig::core::PduAccess, {{ brokerPdus | length }}U> TABLE = { {
 {% for dataUnit in brokerPdus %}
-        sig::core::makePduAccess<{{ dataUnit.size }}U, &get{{ dataUnit.name | capitalize }}>({{ dataUnit.pdu_id }}U),
+        sig::core::makePduAccess<{{ dataUnit.size }}U, &get{{ dataUnit.name | capitalize }}>({{ dataUnit.pduId }}U),
 {% endfor %}
     } };
     return ::etl::span<sig::core::PduAccess const>(TABLE);

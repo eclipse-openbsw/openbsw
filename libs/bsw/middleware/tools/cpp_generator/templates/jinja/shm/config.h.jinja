@@ -49,7 +49,7 @@ struct MemoryLayout
 {% for allocator in allocators %}
     uint8_t {{ allocator.name | lower }}AllocatorMutex{0U};
 {% endfor %}
-{% if has_pdu_ids %}
+{% if hasPduIds %}
     uint8_t outboundPduQueueMutex{0U};
 {% endif %}
 {% for cluster in clusters %}
@@ -58,7 +58,7 @@ struct MemoryLayout
 {% for allocator in allocators %}
     {{ allocator.name | capitalize }}Allocator {{ allocator.name | lower }}Allocator{&{{ allocator.name | lower }}AllocatorMutex};
 {% endfor %}
-{% if has_pdu_ids %}
+{% if hasPduIds %}
     OutboundPduQueue outboundPduQueue{&outboundPduQueueMutex};
 {% endif %}
 {% for dataUnit in dataUnits %}

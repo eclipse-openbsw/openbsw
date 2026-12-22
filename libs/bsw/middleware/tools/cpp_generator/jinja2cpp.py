@@ -346,8 +346,8 @@ def build_context(input_data: dict, **additional) -> dict:
         "cores": getattr(input_data, "cores", []),
         "allocators": getattr(input_data, "allocators", []),
         "dataUnits": dataUnits,
-        "has_pdu_ids": any("pdu_id" in dataUnit for dataUnit in dataUnits),
-        "outbound_pdu_queue_size": getattr(input_data, "outbound_pdu_queue_size", None),
+        "hasPduIds": any("pduId" in dataUnit for dataUnit in dataUnits),
+        "outboundPduQueueSize": getattr(input_data, "outboundPduQueueSize", None),
         "typeModules": getattr(input_data, "typeModules", None) or [],
     }
     context.update(additional)
