@@ -17,8 +17,7 @@ if (NOT CMAKE_SYSTEM_NAME OR NOT CMAKE_SYSTEM_NAME MATCHES "Darwin")
 
     set(PLATFORM_CAN0_USE_FD
         OFF
-        CACHE BOOL "Use CAN FD (64-byte) for CAN_0 instead of classic CAN"
-              FORCE)
+        CACHE BOOL "Use CAN FD (64-byte) for CAN_0 instead of classic CAN")
 
     set(PLATFORM_SUPPORT_IO
         OFF
@@ -52,3 +51,6 @@ set(PLATFORM_SUPPORT_UDS
 set(PLATFORM_SUPPORT_MIDDLEWARE
     ON
     CACHE BOOL "Turn middleware service demo support on or off" FORCE)
+set(PLATFORM_SUPPORT_XCP
+    ON
+    CACHE BOOL "Turn XCP support on or off" FORCE)

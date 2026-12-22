@@ -1,0 +1,64 @@
+' *******************************************************************************
+' Copyright (c) 2026 Contributors to the Eclipse Foundation
+'
+' This program and the accompanying materials are made available under the
+' terms of the Apache License Version 2.0 which is available at
+' https://www.apache.org/licenses/LICENSE-2.0
+'
+' SPDX-License-Identifier: Apache-2.0
+' *******************************************************************************
+
+@startuml
+
+skinparam nodesep 40
+skinparam ranksep 50
+
+interface "can::ICanTransceiver" as ICanTransceiver
+interface "can::ICANFrameListener" as ICANFrameListener
+class "udp::AbstractDatagramSocket" as AbstractDatagramSocket
+interface "udp::IDataListener" as IDataListener
+
+class XcpOnCanTransport {
+    start(handler)
+    stop()
+}
+
+class XcpOnUdpTransport {
+    start(handler, address, port)
+    stop()
+}
+
+interface IXcpTransport {
+    sendPacket(packet)
+    getMaxCto()
+    getMaxDto()
+}
+
+interface IXcpPacketHandler {
+    packetReceived(packet)
+}
+
+class XcpSlave
+class XcpMemoryMap
+class XcpMemoryRegion <<struct>> {
+    address
+    data
+    writable
+}
+
+ICanTransceiver <-right- XcpOnCanTransport : write
+ICANFrameListener <|.. XcpOnCanTransport
+AbstractDatagramSocket <-left- XcpOnUdpTransport : read, send
+IDataListener <|.. XcpOnUdpTransport
+
+XcpOnCanTransport ..|> IXcpTransport
+XcpOnUdpTransport ..|> IXcpTransport
+XcpOnCanTransport --> IXcpPacketHandler : forwards\npackets
+XcpOnUdpTransport --> IXcpPacketHandler : forwards\npackets
+
+IXcpPacketHandler <|.. XcpSlave
+IXcpTransport <-- XcpSlave : sends\nresponses
+XcpSlave --> XcpMemoryMap : reads, writes
+XcpMemoryMap o-- XcpMemoryRegion
+
+@enduml

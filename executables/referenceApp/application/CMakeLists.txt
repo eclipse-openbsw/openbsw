@@ -52,6 +52,15 @@ endif ()
 
 if (PLATFORM_SUPPORT_CAN)
     target_sources(app.referenceApp PRIVATE src/app/CanDemoListener.cpp)
+    if (PLATFORM_SUPPORT_XCP)
+        target_sources(app.referenceApp PRIVATE src/systems/XcpSharedMemory.cpp
+                                                src/systems/XcpSystem.cpp)
+        if (PLATFORM_SUPPORT_ETHERNET)
+            target_sources(app.referenceApp
+                           PRIVATE src/systems/XcpUdpSystem.cpp)
+        endif ()
+        target_link_libraries(app.referenceApp PRIVATE xcp)
+    endif ()
     if (PLATFORM_SUPPORT_TRANSPORT)
         target_sources(
             app.referenceApp
