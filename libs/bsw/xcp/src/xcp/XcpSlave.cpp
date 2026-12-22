@@ -37,25 +37,31 @@ constexpr uint32_t BYTE_3_SHIFT = 24U;
 constexpr uint32_t LOW_BYTE_MASK = 0xFFU;
 
 // Byte offsets within the CONNECT response: MAX_DTO high byte (low byte is byte 4, which is not
-// flagged as a magic number), PROTOCOL_LAYER_VERSION and TRANSPORT_LAYER_VERSION.
+// flagged as a magic number), PROTOCOL_LAYER_VERSION and TRANSPORT_LAYER_VERSION, and the fixed
+// response length (eight bytes because of the wire format, not because of MIN_CTO).
 constexpr size_t CONNECT_MAX_DTO_HIGH_BYTE_OFFSET = 5U;
 constexpr size_t CONNECT_PROTOCOL_VERSION_OFFSET  = 6U;
 constexpr size_t CONNECT_TRANSPORT_VERSION_OFFSET = 7U;
+constexpr size_t CONNECT_RESPONSE_LENGTH          = 8U;
 
-// Byte offset and length of the GET_STATUS response.
+// Byte offset and fixed length of the GET_STATUS response.
 constexpr size_t GET_STATUS_SESSION_CONFIG_ID_OFFSET = 5U;
 constexpr size_t GET_STATUS_RESPONSE_LENGTH          = 6U;
 
-// Byte offsets within the GET_COMM_MODE_INFO response: MIN_ST, QUEUE_SIZE and DRIVER_VERSION.
+// Byte offsets within the GET_COMM_MODE_INFO response (MIN_ST, QUEUE_SIZE and DRIVER_VERSION)
+// and its fixed response length (eight bytes because of the wire format, not MIN_CTO).
 constexpr size_t COMM_MODE_MIN_ST_OFFSET         = 5U;
 constexpr size_t COMM_MODE_QUEUE_SIZE_OFFSET     = 6U;
 constexpr size_t COMM_MODE_DRIVER_VERSION_OFFSET = 7U;
+constexpr size_t COMM_MODE_INFO_RESPONSE_LENGTH  = 8U;
 
 // Byte offsets of the last three bytes of the (always zero) identification length reported by
-// GET_ID; byte 4 is not flagged as a magic number.
+// GET_ID (byte 4 is not flagged as a magic number), and its fixed response length (eight bytes
+// because of the wire format, not MIN_CTO).
 constexpr size_t GET_ID_LENGTH_BYTE_2_OFFSET = 5U;
 constexpr size_t GET_ID_LENGTH_BYTE_3_OFFSET = 6U;
 constexpr size_t GET_ID_LENGTH_BYTE_4_OFFSET = 7U;
+constexpr size_t GET_ID_RESPONSE_LENGTH      = 8U;
 
 uint32_t readLe32(::etl::span<uint8_t const> const& data, size_t const offset)
 {
@@ -141,7 +147,7 @@ void XcpSlave::handleConnect(::etl::span<uint8_t const> const& packet)
     _response[CONNECT_MAX_DTO_HIGH_BYTE_OFFSET] = static_cast<uint8_t>(maxDto >> BYTE_1_SHIFT);
     _response[CONNECT_PROTOCOL_VERSION_OFFSET]  = PROTOCOL_LAYER_VERSION;
     _response[CONNECT_TRANSPORT_VERSION_OFFSET] = TRANSPORT_LAYER_VERSION;
-    sendResponse(MIN_CTO);
+    sendResponse(CONNECT_RESPONSE_LENGTH);
 }
 
 void XcpSlave::handleDisconnect()
@@ -174,7 +180,7 @@ void XcpSlave::handleGetCommModeInfo()
     _response[COMM_MODE_MIN_ST_OFFSET]         = 0U; // MIN_ST
     _response[COMM_MODE_QUEUE_SIZE_OFFSET]     = 0U; // QUEUE_SIZE
     _response[COMM_MODE_DRIVER_VERSION_OFFSET] = DRIVER_VERSION;
-    sendResponse(MIN_CTO);
+    sendResponse(COMM_MODE_INFO_RESPONSE_LENGTH);
 }
 
 void XcpSlave::handleGetId(::etl::span<uint8_t const> const& packet)
@@ -194,7 +200,7 @@ void XcpSlave::handleGetId(::etl::span<uint8_t const> const& packet)
     _response[GET_ID_LENGTH_BYTE_2_OFFSET] = 0U;
     _response[GET_ID_LENGTH_BYTE_3_OFFSET] = 0U;
     _response[GET_ID_LENGTH_BYTE_4_OFFSET] = 0U;
-    sendResponse(MIN_CTO);
+    sendResponse(GET_ID_RESPONSE_LENGTH);
 }
 
 void XcpSlave::handleSetMta(::etl::span<uint8_t const> const& packet)
@@ -329,12 +335,9 @@ void XcpSlave::download(
 
 void XcpSlave::sendResponse(size_t const length)
 {
-    if (!_transport.sendPacket(::etl::span<uint8_t const>(&_response[0U], length)))
-    {
-        // NOLINTBEGIN(cppcoreguidelines-pro-type-vararg)
-        ::util::logger::Logger::warn(::util::logger::XCP, "XCP response send failed");
-        // NOLINTEND(cppcoreguidelines-pro-type-vararg)
-    }
+    // Failures are logged by the transport (see IXcpTransport::sendPacket()), not here, to avoid
+    // a duplicate, less specific warning for the same event.
+    (void)_transport.sendPacket(::etl::span<uint8_t const>(&_response[0U], length));
 }
 
 void XcpSlave::sendOk()

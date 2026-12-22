@@ -103,12 +103,23 @@ XCP on UDP
 CAN and UDP can be used at the same time. Use one ``XcpSlave`` per transport and let both refer to
 the same memory map. The reference application does so when Ethernet is available.
 
+Lost responses and retries
+++++++++++++++++++++++++++
+
+A successful ``DOWNLOAD`` or ``SHORT_DOWNLOAD`` writes the memory and advances the memory
+transfer address (MTA) before its response reaches ``sendPacket()``. If that send fails, the
+write already happened even though the master never sees the positive response. A master that
+retries after a missing response must first restore the original MTA with ``SET_MTA``; replaying
+the same ``DOWNLOAD`` without doing so would write to the address following the original one. A
+missing response does not by itself mean the original write failed.
+
 Adding another transport
 ++++++++++++++++++++++++
 
 A new transport implements ``IXcpTransport``. For every XCP packet it receives it calls
 ``IXcpPacketHandler::packetReceived()`` with the packet without any header of the transport. The
-slave then calls ``sendPacket()`` with each response.
+slave then calls ``sendPacket()`` with each response. A transport implementation should log its
+own reason when ``sendPacket()`` fails; ``XcpSlave`` does not log a generic failure on top of it.
 
 .. _xcp_lifecycle_example:
 

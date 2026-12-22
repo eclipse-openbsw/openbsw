@@ -262,7 +262,9 @@ TEST_F(XcpOnUdpTransportTest, sendPacketWithoutMasterFails)
     start();
     std::array<uint8_t, 1> const packet{{0xFFU}};
     EXPECT_FALSE(_transport.sendPacket(::etl::span<uint8_t const>(packet.data(), packet.size())));
-    EXPECT_TRUE(_logger.entries.empty());
+    ASSERT_EQ(1U, _logger.entries.size());
+    EXPECT_EQ(::util::logger::LEVEL_WARN, _logger.entries[0U].level);
+    EXPECT_EQ("UDP send rejected: no master yet", _logger.entries[0U].message);
 }
 
 TEST_F(XcpOnUdpTransportTest, sendPacketAddsHeaderAndRepliesToMaster)

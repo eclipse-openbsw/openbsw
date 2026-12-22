@@ -30,6 +30,15 @@ class IXcpTransport;
  * (little endian) byte order and the address granularity is BYTE. Memory accesses are limited to
  * the regions of the given XcpMemoryMap. Every command is answered synchronously from within
  * packetReceived().
+ *
+ * Retrying a lost response: a successful DOWNLOAD or SHORT_DOWNLOAD writes the memory and
+ * advances the memory transfer address (MTA, see getMtaAddress()) before its response is handed
+ * to the transport (see IXcpTransport::sendPacket()). If that send fails, the master does not
+ * receive the positive response but the write and the MTA advance already happened. Replaying
+ * the same DOWNLOAD without first restoring the original MTA with SET_MTA would therefore write
+ * to the address following the original one instead of retrying it. A master that wants to
+ * retry after a missing response must first send SET_MTA with the address it used for the
+ * original DOWNLOAD; a missing response does not by itself mean the original write failed.
  */
 class XcpSlave final : public IXcpPacketHandler
 {

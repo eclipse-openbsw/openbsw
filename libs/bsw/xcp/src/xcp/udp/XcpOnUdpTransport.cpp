@@ -143,6 +143,9 @@ bool XcpOnUdpTransport::sendPacket(::etl::span<uint8_t const> const packet)
 {
     if (!_hasMaster)
     {
+        // NOLINTBEGIN(cppcoreguidelines-pro-type-vararg)
+        ::util::logger::Logger::warn(::util::logger::XCP, "UDP send rejected: no master yet");
+        // NOLINTEND(cppcoreguidelines-pro-type-vararg)
         return false;
     }
     if (packet.empty() || (packet.size() > MAX_CTO))

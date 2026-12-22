@@ -34,6 +34,11 @@ public:
      * not rolled back when sending fails. Integrators must treat a lost positive
      * response as an uncertain retry: the master may retry the command, but it
      * must not assume that a memory write was prevented.
+     *
+     * A failed DOWNLOAD or SHORT_DOWNLOAD already advances the memory transfer address (MTA)
+     * before this method is called; see XcpSlave's class documentation for how a master must
+     * restore it before retrying. An implementation should log its own reason for the failure;
+     * XcpSlave does not log a generic failure on top of it.
      */
     virtual bool sendPacket(::etl::span<uint8_t const> packet) = 0;
 
