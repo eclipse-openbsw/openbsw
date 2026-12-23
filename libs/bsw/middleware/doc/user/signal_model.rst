@@ -82,7 +82,7 @@ Physical value = ``raw * scalingFactor + offset``.
 PDUs (bus communication)
 ------------------------
 
-To send a data unit over a bus, give it a unique ``pdu_id``. Without a
+To send a data unit over a bus, give it a unique ``pduId``. Without a
 ``transmission`` block, nothing is sent automatically.
 
 Automatic transmission
@@ -103,7 +103,7 @@ Automatic transmission
 * ``event``: sends when an event happens. See below.
 * ``enqueue_retry_attempts``: how often a send is tried when the queue is full.
 
-Also set the top-level ``outbound_pdu_queue_size``.
+Also set the top-level ``outboundPduQueueSize``.
 
 Events
 ++++++

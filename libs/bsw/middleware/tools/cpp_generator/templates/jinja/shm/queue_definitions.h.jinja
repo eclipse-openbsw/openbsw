@@ -38,9 +38,9 @@ using MiddlewareQueue =
 {% for cluster in clusters %}
 inline constexpr size_t QUEUE_TO_{{ cluster.name | upper }}_SIZE = {{ cluster.queueSize }}U;
 {% endfor %}
-{% if has_pdu_ids %}
+{% if hasPduIds %}
 
-inline constexpr size_t OUTBOUND_PDU_QUEUE_SIZE = {{ outbound_pdu_queue_size }}U;
+inline constexpr size_t OUTBOUND_PDU_QUEUE_SIZE = {{ outboundPduQueueSize }}U;
 
 using OutboundPduQueue =
   queue::Queue<queue::QueueTraits<uint32_t, OUTBOUND_PDU_QUEUE_SIZE, concurrency::ScopedECULock, uint8_t*>>;
@@ -53,7 +53,7 @@ using PduBrokerConnection  = sig::core::PduBrokerConnection<OutboundPduQueue, MA
 {% for cluster in clusters %}
 MiddlewareQueue<QUEUE_TO_{{ cluster.name | upper }}_SIZE>* getQueueTo{{ cluster.name }}();
 {% endfor %}
-{% if has_pdu_ids %}
+{% if hasPduIds %}
 
 OutboundPduQueue* getOutboundPduQueue();
 {% endif %}

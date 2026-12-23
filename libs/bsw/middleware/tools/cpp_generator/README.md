@@ -167,7 +167,7 @@ The top-level keys are:
 | `allocators` | Yes | List of memory allocators, exactly one with `default: true` |
 | `cores` | No | Optional core groupings |
 | `dataUnits` | No | List of data units in shared memory |
-| `outbound_pdu_queue_size` | If a PDU has a `pdu_id` | Capacity (1 to 255) of the queue that notifies the PDU broker about committed PDUs |
+| `outboundPduQueueSize` | If a PDU has a `pduId` | Capacity (1 to 255) of the queue that notifies the PDU broker about committed PDUs |
 | `datatypes` | No | Datatypes of PDU signals (integer and enum with a `bitLength`; array with a `length`; enum and bitset refer to a `type` of a type module) |
 
 ### Allocators
@@ -360,7 +360,7 @@ Each entry of `dataUnits` has these keys:
 | Key | Required | Description |
 | --- | --- | --- |
 | `name` | Yes | PDU name, used for the generated types and functions |
-| `pdu_id` | No | PDU ID (0 to 4294967295) under which the PDU is announced to the PDU broker. It is required for PDUs with a `transmission` and for PDUs received from the bus. It must be unique across all PDUs, but need not be sequential. The generator reports a duplicate ID as an error. |
+| `pduId` | No | PDU ID (0 to 4294967295) under which the PDU is announced to the PDU broker. It is required for PDUs with a `transmission` and for PDUs received from the bus. It must be unique across all PDUs, but need not be sequential. The generator reports a duplicate ID as an error. |
 | `size` | Yes | Payload size in bytes |
 | `namespace` | Yes | C++ namespace of the generated PDU types |
 | `commonInclude` | Yes | Include path of the generated common header |
@@ -372,6 +372,6 @@ Each entry of `dataUnits` has these keys:
 | `generation_mode` | No | `normal` (default) or `mock` |
 
 The generated `shm/PduDefinitions.h` defines `MAX_PDU_SIZE`, a `PDU_ID_<NAME>`
-constant per PDU with a `pdu_id` and `getPduAccessTable()`, which returns those PDUs sorted by ID.
+constant per PDU with a `pduId` and `getPduAccessTable()`, which returns those PDUs sorted by ID.
 `shm/QueueDefinitions.h` defines the PDU ID queue and `middleware::shm::PduBrokerConnection`,
 whose buffer fits the largest PDU.

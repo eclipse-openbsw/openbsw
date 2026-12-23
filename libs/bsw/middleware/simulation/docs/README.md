@@ -104,7 +104,7 @@ The deployment model (`model/deployment-test.yaml`) describes:
 - **Four PDUs** with unique, non-sequential IDs: `samplePduWithCrc` (40) and
   `samplePduWithDatatypes` (10) are written by Cluster0; `samplePduWithCrcFromBus`
   (30) and `samplePduWithDatatypesFromBus` (20) have no writer and are stored by
-  the broker on Cluster2. `outbound_pdu_queue_size` is 10.
+  the broker on Cluster2. `outboundPduQueueSize` is 10.
 
 ---
 

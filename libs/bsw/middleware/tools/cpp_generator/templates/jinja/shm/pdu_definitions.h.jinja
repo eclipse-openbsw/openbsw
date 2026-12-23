@@ -35,9 +35,9 @@ namespace middleware::shm
 /** Size in bytes of the largest PDU, 0 if there is none. */
 inline constexpr size_t MAX_PDU_SIZE = {{ (dataUnits | map(attribute='size') | max) or 0 }}U;
 
-{% if has_pdu_ids %}
-{% for dataUnit in dataUnits if dataUnit.pdu_id is defined %}
-inline constexpr uint32_t PDU_ID_{{ dataUnit.name | upper }} = {{ dataUnit.pdu_id }}U;
+{% if hasPduIds %}
+{% for dataUnit in dataUnits | selectattr('pduId', 'defined') %}
+inline constexpr uint32_t PDU_ID_{{ dataUnit.name | upper }} = {{ dataUnit.pduId }}U;
 {% endfor %}
 
 {% endif %}

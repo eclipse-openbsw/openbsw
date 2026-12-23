@@ -117,13 +117,13 @@ cores:
       - *cluster1
 
 # Capacity of the queue that notifies the PDU broker about committed PDUs.
-outbound_pdu_queue_size: 4
+outboundPduQueueSize: 4
 
 dataUnits:
   # Written by the application. A change of the counter queues the PDU for the PDU broker, which
   # hands it to the (loopback) bus.
   - name: demoTxPdu
-    pdu_id: 16
+    pduId: 16
     size: 4
     writer_cluster: Cluster0
     transmission:
@@ -143,7 +143,7 @@ dataUnits:
         trigger_on_change: true
   # No writer: filled by the PDU broker with the PDUs received from the bus.
   - name: demoRxPdu
-    pdu_id: 67
+    pduId: 67
     size: 4
     namespace: org::test::pdu
     commonInclude: org/test/pdu/demoRxPduCommon.h
