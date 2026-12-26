@@ -101,9 +101,8 @@ PduTransportRxAdapter<MAX_ELEMENT_SIZE>::processMessage(::etl::span<uint8_t cons
     auto header = frame.first(MESSAGE_HEADER_SIZE);
 
     (void)header.take<::etl::be_uint32_t const>(); // message ID
-    auto const parsedPayloadLength = header.take<::etl::be_uint32_t const>();
-    auto const messageSize         = MESSAGE_HEADER_SIZE + parsedPayloadLength;
-    if (messageSize > frame.size())
+    uint32_t const parsedPayloadLength = header.take<::etl::be_uint32_t const>();
+    if (parsedPayloadLength > (frame.size() - MESSAGE_HEADER_SIZE))
     {
         _currentMessageSize = frame.size();
 
@@ -111,7 +110,7 @@ PduTransportRxAdapter<MAX_ELEMENT_SIZE>::processMessage(::etl::span<uint8_t cons
 
         return ErrorHandler::StatusCode::INVALID_PARSED_LENGTH;
     }
-    _currentMessageSize = messageSize;
+    _currentMessageSize = MESSAGE_HEADER_SIZE + static_cast<size_t>(parsedPayloadLength);
 
     auto const message = frame.take<uint8_t const>(_currentMessageSize);
     return lookup(message);

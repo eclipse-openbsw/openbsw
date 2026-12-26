@@ -83,10 +83,12 @@ private:
 
     ICanTransceiver::ErrorCode writeImpl(CANFrame const& frame, ICANFrameSentListener* listener);
 
-    // these functions are making system calls and shall be signal-masked
-    void guardedOpen();
+    // These functions are making system calls and shall be signal-masked. They must not call into
+    // the RTOS (e.g. logger, listeners): with the RTOS port's signals blocked, a preemption
+    // request can never be acknowledged while the RTOS lock is held, which deadlocks (ThreadX).
+    // guardedOpen() returns the failed step (nullptr on success) for logging by the caller.
+    char const* guardedOpen(int& error);
     void guardedClose();
-    void guardedRun(int maxSentPerRun, int maxReceivedPerRun);
 
     TxQueue _txQueue;
     ::io::MemoryQueueReader<TxQueue> _txReader;

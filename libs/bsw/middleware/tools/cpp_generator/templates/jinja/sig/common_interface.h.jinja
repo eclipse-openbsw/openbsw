@@ -1,0 +1,50 @@
+/********************************************************************************
+ * Copyright (c) 2026 BMW AG
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Apache License Version 2.0 which is available at
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ ********************************************************************************/
+{% from "macros/common.jinja" import file_header %}{{ file_header() }}
+{% from "macros/signals.jinja" import signal_cpp_type -%}
+#pragma once
+
+#include <cstdint>
+#include <etl/array.h>
+{% for header in dataUnit.typeIncludes %}
+#include "{{ header }}"
+{% endfor %}
+
+namespace {{ dataUnit.namespace }}
+{
+
+using {{ dataUnit.name }}Buffer = etl::array<uint8_t, {{ dataUnit.size }}U>;
+
+struct {{ dataUnit.name }}
+{
+{% for signal in dataUnit.signals %}
+    {{ signal_cpp_type(signal) }} {{ signal.name }};
+{% endfor %}
+
+{% for signal in dataUnit.signals %}
+{% if signal.datatype.phyTranslation %}
+    [[nodiscard]] double {{ signal.name }}ToPhysical() const;
+{% endif %}
+{% endfor %}
+};
+
+{% for signal in dataUnit.signals %}
+{% if signal.datatype.phyTranslation %}
+inline double {{ dataUnit.name }}::{{ signal.name }}ToPhysical() const
+{
+    constexpr double offset = {{ signal.datatype.phyTranslation.offset }};
+    constexpr double scaling_factor = {{ signal.datatype.phyTranslation.scalingFactor }};
+
+    return (static_cast<double>({{ signal.name }}) * scaling_factor) + offset;
+}
+{% endif %}
+{% endfor %}
+
+}  // namespace {{ dataUnit.namespace }}

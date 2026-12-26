@@ -15,8 +15,16 @@ components:
       - name: foo
         interfaceName: Foo
         interfaceNamespace: org::test::foo
+    requiredPorts:
+      - name: bar
+        interfaceName: Foo
+        interfaceNamespace: org::test::foo
   - &foo_consumer
     name: FooConsumer
+    providedPorts:
+      - name: foo
+        interfaceName: Foo
+        interfaceNamespace: org::test::foo
     requiredPorts:
       - name: foo
         interfaceName: Foo
@@ -52,12 +60,53 @@ allocators:
 
 outbound_pdu_queue_size: 10
 
-pdus:
+datatypes:
+  - name: UInt4
+    kind: integer
+    namespace: org::test::signal
+    underlyingType: uint8_t
+    bitLength: 4
+  - name: UInt5
+    kind: integer
+    namespace: org::test::bus
+    underlyingType: uint8_t
+    bitLength: 5
+  - name: ScaledUInt5
+    kind: integer
+    namespace: org::test::signal
+    underlyingType: uint8_t
+    bitLength: 5
+    phyTranslation:
+      offset: 0.0
+      scalingFactor: 0.5
+  - name: UInt60
+    kind: integer
+    namespace: org::test::signal
+    underlyingType: uint64_t
+    bitLength: 60
+  - name: Bytes2
+    kind: array
+    namespace: org::test::signal
+    element_type: uint8_t
+    length: 2
+  - name: ExampleEnum
+    kind: enum
+    type: org::test::signal::ExampleEnum
+    bitLength: 7
+  - name: ExampleBitset
+    kind: bitset
+    type: org::test::signal::ExampleBitset
+  - name: ExampleBitset64
+    kind: bitset
+    type: org::test::bus::ExampleBitset64
+
+dataUnits:
   - name: samplePduWithCrc
     pdu_id: 40
     size: 8
     writer_cluster: Cluster0
     transmission:
+      enqueue_retry_attempts: 5
       modeFalse:
         strategies:
           - cyclic: {ms: 5000}
@@ -65,173 +114,146 @@ pdus:
       modeTrue:
         strategies: []
     namespace: org::test::signal
-    headers:
-      common: org/test/signal/samplePduWithCrcCommon.h
-      reader: org/test/signal/samplePduWithCrcReader.h
-      writer: org/test/signal/samplePduWithCrcWriter.h
+    commonInclude: org/test/signal/samplePduWithCrcCommon.h
+    readerInclude: org/test/signal/samplePduWithCrcReader.h
+    writerInclude: org/test/signal/samplePduWithCrcWriter.h
     signals:
       - name: crc
-        type: uint8_t
-        bit_length: 8
+        datatype: uint8_t
       - name: sampleSignal
-        type: uint8_t
-        bit_length: 4
+        datatype: UInt4
       - name: AnotherSampleSignal
-        type: uint8_t
-        bit_length: 4
+        datatype: UInt4
       - name: SomeOtherSignal
-        type: uint16_t
-        bit_length: 16
+        datatype: uint16_t
       - name: finalSampleSignal
-        type: uint32_t
-        bit_length: 32
+        datatype: uint32_t
   - name: samplePduWithDatatypes
     pdu_id: 10
     size: 20
     writer_cluster: Cluster0
     transmission:
+      enqueue_retry_attempts: 5
       modeFalse:
         strategies:
           - event: {debounce_ms: 100, repetitions: 0, repetition_cycle: 0}
       modeTrue:
         strategies: []
     namespace: org::test::signal
-    headers:
-      common: org/test/signal/samplePduWithDatatypesCommon.h
-      reader: org/test/signal/samplePduWithDatatypesReader.h
-      writer: org/test/signal/samplePduWithDatatypesWriter.h
-    enums:
-      - name: ExampleEnum
-        type: uint8_t
-        parameters:
-          - name: Value0
-            value: 0
-          - name: Value1
-            value: 1
-          - name: ErrorValue
-            value: 127
-    bitsets:
-      - name: ExampleBitset
-        type: uint8_t
-        bits:
-          - name: enabled
-            position: 0
-          - name: fault
-            position: 1
-          - name: active
-            position: 2
-          - name: locked
-            position: 3
-          - name: overheated
-            position: 4
+    commonInclude: org/test/signal/samplePduWithDatatypesCommon.h
+    readerInclude: org/test/signal/samplePduWithDatatypesReader.h
+    writerInclude: org/test/signal/samplePduWithDatatypesWriter.h
+    typeIncludes:
+      - org/test/signal/Datatypes.h
     signals:
       - name: firstSignal
-        type: uint8_t
-        bit_length: 5
-        phy_translation:
-          offset: 0.0
-          scaling_factor: 0.5
+        datatype: ScaledUInt5
         trigger_on_change: true
       - name: secondSignal
-        type: uint64_t
-        bit_length: 60
+        datatype: UInt60
       - name: arraySignal
-        type: array
-        element_type: uint8_t
-        bit_length: 16
+        datatype: Bytes2
       - name: enumSignal
-        type: ExampleEnum
-        bit_length: 7
+        datatype: ExampleEnum
         trigger_on_change: true
       - name: bitsetSignal
-        type: ExampleBitset
-        bit_length: 5
+        datatype: ExampleBitset
         trigger_on_change: true
       - name: boolSignal
-        type: bool
-        bit_length: 1
+        datatype: bool
   # No writer: the PDUs below have the same signals as the PDUs written by Core0, but are
   # filled by the PDU broker with PDUs received from the bus.
   - name: samplePduWithCrcFromBus
     pdu_id: 30
     size: 8
     namespace: org::test::bus
-    headers:
-      common: org/test/bus/samplePduWithCrcFromBusCommon.h
-      reader: org/test/bus/samplePduWithCrcFromBusReader.h
+    commonInclude: org/test/bus/samplePduWithCrcFromBusCommon.h
+    readerInclude: org/test/bus/samplePduWithCrcFromBusReader.h
     signals:
       - name: crc
-        type: uint8_t
-        bit_length: 8
+        datatype: uint8_t
       - name: sampleSignal
-        type: uint8_t
-        bit_length: 4
+        datatype: UInt4
       - name: AnotherSampleSignal
-        type: uint8_t
-        bit_length: 4
+        datatype: UInt4
       - name: SomeOtherSignal
-        type: uint16_t
-        bit_length: 16
+        datatype: uint16_t
       - name: finalSampleSignal
-        type: uint32_t
-        bit_length: 32
+        datatype: uint32_t
   - name: samplePduWithDatatypesFromBus
     pdu_id: 20
     size: 20
     namespace: org::test::bus
-    headers:
-      common: org/test/bus/samplePduWithDatatypesFromBusCommon.h
-      reader: org/test/bus/samplePduWithDatatypesFromBusReader.h
-    enums:
-      - name: ExampleEnum
-        type: uint8_t
-        parameters:
+    commonInclude: org/test/bus/samplePduWithDatatypesFromBusCommon.h
+    readerInclude: org/test/bus/samplePduWithDatatypesFromBusReader.h
+    typeIncludes:
+      - org/test/signal/Datatypes.h
+      - org/test/bus/Datatypes.h
+    signals:
+      - name: firstSignal
+        datatype: UInt5
+      - name: secondSignal
+        datatype: UInt60
+      - name: arraySignal
+        datatype: Bytes2
+      - name: enumSignal
+        datatype: ExampleEnum
+      - name: bitsetSignal
+        datatype: ExampleBitset64
+      - name: boolSignal
+        datatype: bool
+
+typeModules:
+  - namespace: org::test::signal
+    header: org/test/signal/Datatypes.h
+    types:
+      - typeName: EnumTypeDef
+        name: ExampleEnum
+        underlyingType: uint8_t
+        enumerators:
           - name: Value0
             value: 0
           - name: Value1
             value: 1
           - name: ErrorValue
             value: 127
-    bitsets:
-      - name: ExampleBitset
-        type: uint64_t
-        bits:
+      - typeName: BitfieldTypeDef
+        name: ExampleBitset
+        baseType: uint8_t
+        bitSize: 5
+        discretes:
           - name: enabled
-            position: 0
+            value: 0x01
           - name: fault
-            position: 1
+            value: 0x02
           - name: active
-            position: 2
+            value: 0x04
           - name: locked
-            position: 3
+            value: 0x08
           - name: overheated
-            position: 4
+            value: 0x10
+  - namespace: org::test::bus
+    header: org/test/bus/Datatypes.h
+    types:
+      - typeName: BitfieldTypeDef
+        name: ExampleBitset64
+        baseType: uint64_t
+        bitSize: 64
+        discretes:
+          - name: enabled
+            value: 0x01
+          - name: fault
+            value: 0x02
+          - name: active
+            value: 0x04
+          - name: locked
+            value: 0x08
+          - name: overheated
+            value: 0x10
           - name: upperWord
-            position: 32
+            value: 0x100000000
           - name: highest
-            position: 63
-    signals:
-      - name: firstSignal
-        type: uint8_t
-        bit_length: 5
-      - name: secondSignal
-        type: uint64_t
-        bit_length: 60
-      - name: arraySignal
-        type: array
-        element_type: uint8_t
-        bit_length: 16
-      - name: enumSignal
-        type: ExampleEnum
-        bit_length: 7
-      - name: bitsetSignal
-        type: ExampleBitset
-        bit_length: 64
-      - name: boolSignal
-        type: bool
-        bit_length: 1
-
-typeModules:
+            value: 0x8000000000000000
   - namespace: org::test::foo::Foo
     header: org/test/foo/FooTypes.h
     types:
@@ -289,19 +311,25 @@ connections:
   - &cluster0_cluster1
     sourceCluster: *cluster0
     targetCluster: *cluster1
-    consumers: []
     providers:
+      - namespace: org::test::foo
+        name: Foo
+        maxInstances: 1
+    consumers:
       - namespace: org::test::foo
         name: Foo
         maxInstances: 1
   - &cluster1_cluster0
     sourceCluster: *cluster1
     targetCluster: *cluster0
+    providers:
+      - namespace: org::test::foo
+        name: Foo
+        maxInstances: 1
     consumers:
       - namespace: org::test::foo
         name: Foo
         maxInstances: 1
-    providers: []
 
 cores:
   - &c0

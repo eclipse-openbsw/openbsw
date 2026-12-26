@@ -30,10 +30,18 @@ from filters import CPP_TYPE_MAP
 EMISSION_ORDER = (
     "AliasTypeDef",
     "EnumTypeDef",
+    "BitfieldTypeDef",
     "StringTypeDef",
     "StructTypeDef",
     "ArrayTypeDef",
 )
+
+UNSIGNED_BIT_WIDTHS = {
+    "uint8_t": 8,
+    "uint16_t": 16,
+    "uint32_t": 32,
+    "uint64_t": 64,
+}
 
 # C++ primitive spelling -> IDL name (first IDL name wins, e.g. float -> Float).
 _CPP_TO_IDL: dict[str, str] = {}
@@ -146,6 +154,43 @@ def _service_references(service: dict):
             yield broadcast["type"]
 
 
+def enumerator_values(type_def: dict) -> list[tuple[str, int]]:
+    """Return (name, value) of each enumerator, counting on like C++ where omitted."""
+    values = []
+    next_value = 0
+    for enumerator in type_def["enumerators"]:
+        value = enumerator.get("value")
+        if value is None:
+            value = next_value
+        values.append((enumerator["name"], value))
+        next_value = value + 1
+    return values
+
+
+def _check_bitfield(header: str, type_def: dict) -> list[str]:
+    name = type_def["name"]
+    bit_size = type_def["bitSize"]
+    base_type = type_def["baseType"]
+    errors: list[str] = []
+    if bit_size > UNSIGNED_BIT_WIDTHS[base_type]:
+        errors.append(
+            f"typeModule {header}: {name} bitSize {bit_size} exceeds the width of "
+            f"{base_type} ({UNSIGNED_BIT_WIDTHS[base_type]})"
+        )
+    names = [discrete["name"] for discrete in type_def["discretes"]]
+    for duplicate in sorted({n for n in names if names.count(n) > 1}):
+        errors.append(f"typeModule {header}: {name} has duplicate discrete {duplicate}")
+    for discrete in type_def["discretes"]:
+        for key in ("value", "mask"):
+            value = discrete.get(key)
+            if value is not None and value >= 2**bit_size:
+                errors.append(
+                    f"typeModule {header}: {name} discrete {discrete['name']} "
+                    f"{key} {value:#x} does not fit in {bit_size} bits"
+                )
+    return errors
+
+
 def check_type_modules(data: dict) -> list[str]:
     """Check the type modules and the references to them; return the errors."""
     modules = data.get("typeModules") or []
@@ -158,6 +203,9 @@ def check_type_modules(data: dict) -> list[str]:
 
     for module in modules:
         header = module["header"]
+        for type_def in module["types"]:
+            if type_def["typeName"] == "BitfieldTypeDef":
+                errors.extend(_check_bitfield(header, type_def))
         rank = {
             id(type_def): (EMISSION_ORDER.index(type_def["typeName"]), position)
             for position, type_def in enumerate(module["types"])
@@ -204,6 +252,9 @@ def _apply_defaults(module: dict) -> None:
         if kind == "EnumTypeDef":
             for enumerator in type_def["enumerators"]:
                 enumerator.setdefault("value", None)
+        elif kind == "BitfieldTypeDef":
+            for discrete in type_def["discretes"]:
+                discrete.setdefault("mask", None)
         elif kind == "ArrayTypeDef":
             _default_min_size(type_def)
         elif kind == "StructTypeDef":

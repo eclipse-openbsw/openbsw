@@ -190,6 +190,9 @@ void handleErrornousBuffer(pbuf*& pFrame, pbuf* const pCurrentBuffer)
         pbuf_free(pFrame);
         pFrame = 0L;
     }
+    // getCurrentBuffer() leaves ref at 0; take ownership so pbuf_free() drops it to 0 and
+    // invokes freeCustomPbufHelper(), which returns the descriptor to the DMA.
+    pCurrentBuffer->ref = 1U;
     (void)pbuf_free(pCurrentBuffer);
 }
 

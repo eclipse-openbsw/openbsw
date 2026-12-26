@@ -166,8 +166,9 @@ The top-level keys are:
 | `connections` | Yes | Inter-cluster connections |
 | `allocators` | Yes | List of memory allocators, exactly one with `default: true` |
 | `cores` | No | Optional core groupings |
-| `pdus` | No | List of PDUs in shared memory |
+| `dataUnits` | No | List of data units in shared memory |
 | `outbound_pdu_queue_size` | If a PDU has a `pdu_id` | Capacity (1 to 255) of the queue that notifies the PDU broker about committed PDUs |
+| `datatypes` | No | Datatypes of PDU signals (integer and enum with a `bitLength`; array with a `length`; enum and bitset refer to a `type` of a type module) |
 
 ### Allocators
 
@@ -286,14 +287,19 @@ typeModules:
             maxSize: 4
 ```
 
-Supported `typeName` values are `AliasTypeDef`, `EnumTypeDef`, `StringTypeDef`,
-`StructTypeDef` and `ArrayTypeDef` (an array without `maxSize` is an
-`etl::span`). Within a header the types are emitted grouped by kind in this
-order: aliases, enums, strings, structs, arrays, so a type may only refer to a
-type of an earlier group. Type modules are generated in mock mode as well.
+Supported `typeName` values are `AliasTypeDef`, `EnumTypeDef`,
+`BitfieldTypeDef`, `StringTypeDef`, `StructTypeDef` and `ArrayTypeDef` (an
+array without `maxSize` is an `etl::span`). A `BitfieldTypeDef` is an
+`etl::bitset` of `bitSize` bits constructed from a `baseType` value; each of
+its `discretes` whose `value` is a single bit (and whose optional `mask` equals
+the value) gets a `test<Name>()` accessor. Within a header the types are
+emitted grouped by kind in this order: aliases, enums, bitfields, strings,
+structs, arrays, so a type may only refer to a type of an earlier group. Type
+modules are generated in mock mode as well.
 
 The type modules are loaded and checked by `loaders/datatypes_loader.py`. It
-rejects duplicate type names and headers, a type that is emitted after a type
+rejects duplicate type names and headers, a bitfield whose `bitSize` exceeds its
+`baseType` or whose discretes do not fit in `bitSize`, a type that is emitted after a type
 that uses it, a type of another module whose header is missing from the module's
 `includes`, and a service that uses a datatype without listing its header in
 `typeIncludes`.
@@ -349,17 +355,20 @@ and one output argument.
 
 ### PDUs
 
-Each entry of `pdus` has these keys:
+Each entry of `dataUnits` has these keys:
 
 | Key | Required | Description |
-|---|---|---|
+| --- | --- | --- |
 | `name` | Yes | PDU name, used for the generated types and functions |
 | `pdu_id` | No | PDU ID (0 to 4294967295) under which the PDU is announced to the PDU broker. It is required for PDUs with a `transmission` and for PDUs received from the bus. It must be unique across all PDUs, but need not be sequential. The generator reports a duplicate ID as an error. |
 | `size` | Yes | Payload size in bytes |
 | `namespace` | Yes | C++ namespace of the generated PDU types |
-| `headers` | Yes | Paths of the generated headers: `common` is required, `reader`, `reader_mock` and `writer` are optional. A PDU without `writer` is meant to be filled by the PDU broker with PDUs received from the bus. |
-| `signals` | Yes | Signals with `name`, `type` and `bit_length` |
-| `enums`, `bitsets` | No | Types scoped to the PDU |
+| `commonInclude` | Yes | Include path of the generated common header |
+| `readerInclude` | Yes | Include path of the generated reader header |
+| `readerMockInclude` | No | Include path of the generated reader mock header (required in mock mode) |
+| `writerInclude` | No | Include path of the generated writer header. A PDU without `writerInclude` is meant to be filled by the PDU broker with PDUs received from the bus. |
+| `typeIncludes` | No | Headers declaring the enum and bitset types of the signals, typically the `header` of a type module. The generator reports a signal whose type header is not listed. |
+| `signals` | Yes | Signals with `name`, `datatype` (a built-in type or an entry of the top-level `datatypes`) and optional `trigger_on_change` |
 | `generation_mode` | No | `normal` (default) or `mock` |
 
 The generated `shm/PduDefinitions.h` defines `MAX_PDU_SIZE`, a `PDU_ID_<NAME>`

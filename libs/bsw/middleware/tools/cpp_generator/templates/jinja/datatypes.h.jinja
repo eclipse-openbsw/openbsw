@@ -5,6 +5,8 @@
 #include <cstdint>
 
 #include <etl/array.h>
+#include <etl/bitset.h>
+#include <etl/limits.h>
 #include <etl/span.h>
 #include <etl/string.h>
 #include <etl/vector.h>
@@ -29,6 +31,40 @@ enum class {{ type.name }} : {{ type.underlyingType | default("uint32_t") }}
     {% for e in type.enumerators %}
     {{ e.name }}{% if e.value is not none %} = {{ e.value }}U{% endif %},
     {% endfor %}
+};
+
+{% endif %}
+{% endfor %}
+
+{%- for type in typeModule.types %}
+{% if type.typeName == 'BitfieldTypeDef' %}
+{% set storage = type.baseType | cppType(typeModule.namespace) %}
+class {{ type.name }}
+{
+public:
+
+    {{ type.name }}() : bits_(etl::numeric_limits<{{ storage }}>::max())
+    {}
+
+    explicit {{ type.name }}({{ storage }} const rawValue) : bits_(rawValue)
+    {}
+
+    {% for d in type.discretes %}
+    {% for i in range(type.bitSize) %}
+    {% if d.value == 2 ** i and (d.mask is none or d.mask == d.value) %}
+    [[nodiscard]] inline bool test{{ d.name | pascalCase }}() const { return bits_.test<{{ i }}U>(); }
+    {% endif %}
+    {% endfor %}
+    {% endfor %}
+
+    [[nodiscard]] {{ storage }} value() const { return bits_.value<{{ storage }}>(); }
+
+    [[nodiscard]] bool operator==({{ type.name }} const& other) const { return bits_ == other.bits_; }
+
+    [[nodiscard]] bool operator!=({{ type.name }} const& other) const { return !(*this == other); }
+
+private:
+    etl::bitset<{{ type.bitSize }}U> bits_;
 };
 
 {% endif %}

@@ -102,9 +102,7 @@ TpReceiver::TpResult TpReceiver::receive(
         message.getMessageType(),
         message.getTotalLength());
 
-    auto const payload       = message.getBufferPayload();
-    size_t const chunkLength = payload.size() - ITpTransceiver::TP_HEADER_LENGTH;
-    auto const chunk         = payload.subspan(ITpTransceiver::TP_HEADER_LENGTH, chunkLength);
+    auto const payload = message.getBufferPayload();
 
     // read tp-header
     if (payload.size() < ITpTransceiver::TP_HEADER_LENGTH)
@@ -121,26 +119,36 @@ TpReceiver::TpResult TpReceiver::receive(
     ITpTransceiver::TpHeader tpHeader{};
     ITpTransceiver::parseTpHeader(::etl::be_uint32_t(&payload[0U]), tpHeader);
 
+    size_t const chunkLength = payload.size() - ITpTransceiver::TP_HEADER_LENGTH;
+    auto const chunk         = payload.subspan(ITpTransceiver::TP_HEADER_LENGTH, chunkLength);
+
+    // Bounds check without additions on the externally acquired offset, so it can't wrap
+    // around on targets with a 32-bit size_t.
+    size_t const headerLength = static_cast<size_t>(SomeIpMessage::OFFSET_PAYLOAD);
+    size_t const payloadCapacity
+        = (_buffer.size() > headerLength) ? (_buffer.size() - headerLength) : 0U;
+    if ((tpHeader.payloadOffset > payloadCapacity)
+        || (chunkLength > (payloadCapacity - tpHeader.payloadOffset)))
+    {
+        ERROR_LOG(
+            SOMEIP,
+            "TpReceiver[%p]::receive(): id: 0x%X, type: 0x%X => buffer exceeded at offset %u + %u "
+            "bytes",
+            this,
+            message.getMessageId(),
+            message.getMessageType(),
+            static_cast<unsigned int>(tpHeader.payloadOffset),
+            static_cast<unsigned int>(chunkLength));
+
+        return TpReceiver::TpResult::TP_ERROR;
+    }
+
     if (!tpHeader.hasMoreSegments)
     {
         _totalPayloadLength = (tpHeader.payloadOffset + chunkLength);
     }
 
     // copy payload
-    size_t const targetLength = static_cast<size_t>(
-        chunkLength + static_cast<size_t>(SomeIpMessage::OFFSET_PAYLOAD) + tpHeader.payloadOffset);
-    if (_buffer.size() < targetLength)
-    {
-        ERROR_LOG(
-            SOMEIP,
-            "TpReceiver[%p]::receive(): id: 0x%X, type: 0x%X => buffer exceeded at %d bytes",
-            this,
-            message.getMessageId(),
-            message.getMessageType(),
-            targetLength);
-
-        return TpReceiver::TpResult::TP_ERROR;
-    }
     auto destination = _buffer.subspan(
         static_cast<size_t>(SomeIpMessage::OFFSET_PAYLOAD) + tpHeader.payloadOffset);
     etl::copy(chunk.begin(), chunk.end(), destination.begin());

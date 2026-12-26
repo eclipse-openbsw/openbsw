@@ -35,7 +35,11 @@ set(_RELEASE_GENERATED_HEADERS
     ${_RELEASE_GEN_INC}/features/communication/dummy_serviceSkeleton.h
     ${_RELEASE_GEN_INC}/features/communication/dummy_serviceTypes.h
     ${_RELEASE_GEN_INC}/features/communication/samplePduWithCrcCommon.h
-    ${_RELEASE_GEN_INC}/features/communication/samplePduWithCrcReader.h)
+    ${_RELEASE_GEN_INC}/features/communication/samplePduWithCrcReader.h
+    ${_RELEASE_GEN_INC}/features/communication/vehicleStatusCommon.h
+    ${_RELEASE_GEN_INC}/features/communication/vehicleStatusReader.h
+    ${_RELEASE_GEN_INC}/features/communication/vehicleStatusWriter.h
+    ${_RELEASE_GEN_INC}/features/communication/vehicleStatusTypes.h)
 set(_RELEASE_GENERATED_SOURCES
     ${_RELEASE_GEN_SRC}/AllocatorSelectorDefinitions.cpp
     ${_RELEASE_GEN_SRC}/Core0Cluster.cpp
@@ -44,6 +48,8 @@ set(_RELEASE_GENERATED_SOURCES
     ${_RELEASE_GEN_SRC}/features/communication/dummy_serviceProxy.cpp
     ${_RELEASE_GEN_SRC}/features/communication/dummy_serviceSkeleton.cpp
     ${_RELEASE_GEN_SRC}/features/communication/samplePduWithCrcReader.cpp
+    ${_RELEASE_GEN_SRC}/features/communication/vehicleStatusReader.cpp
+    ${_RELEASE_GEN_SRC}/features/communication/vehicleStatusWriter.cpp
     ${_RELEASE_GEN_SRC}/shm/Config.cpp)
 
 add_custom_command(
@@ -66,12 +72,14 @@ set_source_files_properties(
     ${_RELEASE_GENERATED_HEADERS} ${_RELEASE_GENERATED_SOURCES}
     PROPERTIES GENERATED TRUE)
 
-add_library(middlewareDocExamplesRelease STATIC ${_RELEASE_GENERATED_SOURCES})
+add_library(middlewareDocExamplesRelease STATIC ${_RELEASE_GENERATED_SOURCES}
+                                                release/signal_app.cpp)
 target_include_directories(
     middlewareDocExamplesRelease
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/release ${_RELEASE_GEN_INC}
             ${_MIDDLEWARE_ROOT}/test/include)
-target_link_libraries(middlewareDocExamplesRelease PRIVATE middleware)
+target_link_libraries(middlewareDocExamplesRelease PRIVATE middlewareSig
+                                                           middlewareSvc)
 add_dependencies(middlewareDocExamplesRelease
                  middlewareDocExamplesReleaseCodegen)
 
@@ -90,7 +98,11 @@ set(_TEST_GENERATED_HEADERS
     ${_TEST_GEN_INC}/features/communication/dummy_serviceTypes.h
     ${_TEST_GEN_INC}/features/communication/samplePduWithCrcCommon.h
     ${_TEST_GEN_INC}/features/communication/samplePduWithCrcReader.h
-    ${_TEST_GEN_INC}/features/communication/samplePduWithCrcReaderMock.h)
+    ${_TEST_GEN_INC}/features/communication/samplePduWithCrcReaderMock.h
+    ${_TEST_GEN_INC}/features/communication/vehicleStatusCommon.h
+    ${_TEST_GEN_INC}/features/communication/vehicleStatusReader.h
+    ${_TEST_GEN_INC}/features/communication/vehicleStatusWriter.h
+    ${_TEST_GEN_INC}/features/communication/vehicleStatusTypes.h)
 set(_TEST_GENERATED_SOURCES
     ${_TEST_GEN_SRC}/features/communication/dummy_serviceProxy.cpp
     ${_TEST_GEN_SRC}/features/communication/dummy_serviceSkeleton.cpp
@@ -135,7 +147,8 @@ target_include_directories(
             ${_MIDDLEWARE_ROOT}/test/include
             ${_MIDDLEWARE_ROOT}/test/mock/include
             ${CMAKE_CURRENT_SOURCE_DIR}/release)
-target_link_libraries(middlewareDocExamplesTest PRIVATE middleware gmock_main)
+target_link_libraries(middlewareDocExamplesTest
+                      PRIVATE middlewareSig middlewareSvc gmock_main)
 add_dependencies(middlewareDocExamplesTest middlewareDocExamplesTestCodegen)
 gtest_discover_tests(middlewareDocExamplesTest
                      PROPERTIES LABELS "middlewareDocExamples")

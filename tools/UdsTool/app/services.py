@@ -73,10 +73,6 @@ def routine(client, id, type, data=None):
     req = uds.RoutineControl.make_request(id, type, data)
     response = client.send_request(req)
 
-    if response.get_payload()[4] != 0:
-        payload = binascii.hexlify(response.get_payload()).decode("ascii")
-        raise helper.RoutineFailedException(f"Routine {hex(id)} failed: {payload}")
-
     return helper.handleResponse(response)
 
 
@@ -128,8 +124,8 @@ def transferExit(client, payload=None):
     return helper.handleResponse(response)
 
 
-def ecuReset(client, data):
-    data = int(data)
+def ecuReset(client, reset_type):
+    data = int(reset_type, 16)
     req = uds.ECUReset.make_request(data)
     response = client.send_request(req)
 

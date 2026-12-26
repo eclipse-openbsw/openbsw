@@ -55,10 +55,8 @@ and support for device type ``vcan`` on your platform.
 
 .. note::
 
-    Please note while the standard Ubuntu :prop:`tool:ubuntu_version` release includes ``SocketCan`` support,
-    the version of Ubuntu :prop:`tool:ubuntu_version` available for WSL does not
-    - to perform the steps in this exercise on WSL, a custom kernel would need to be created with ``SocketCan`` support.
-    See :ref:`setup_wsl_socketcan`.
+    WSL uses its own Linux kernel rather than the standard Ubuntu kernel.
+    For SocketCAN and ``vcan`` setup in WSL, see :ref:`setup_wsl_socketcan`.
 
 Once ``vcan0`` is set up the above error messages should no longer be seen during the application's initialization.
 

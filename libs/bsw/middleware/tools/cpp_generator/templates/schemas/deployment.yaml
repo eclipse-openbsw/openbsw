@@ -52,6 +52,15 @@ properties:
     items:
       $ref: "#/definitions/type_module"
 
+  datatypes:
+    type: array
+    description: >-
+      Datatypes of data unit signals. A signal refers to one by name; the datatype
+      owns the bit length. The C++ types uint8_t, uint16_t, uint32_t, uint64_t
+      and bool are built in with their natural width.
+    items:
+      $ref: "#/definitions/datatype"
+
   services:
     type: array
     description: "List of middleware services"
@@ -70,11 +79,11 @@ properties:
     items:
       $ref: "#/definitions/core"
 
-  pdus:
+  dataUnits:
     type: array
-    description: "List of Protocol Data Units (PDUs) for shared memory buffers"
+    description: "List of data units for shared memory buffers"
     items:
-      $ref: "#/definitions/pdu"
+      $ref: "#/definitions/dataUnit"
 
   outbound_pdu_queue_size:
     type: integer
@@ -85,9 +94,9 @@ properties:
 allOf:
   - if:
       required:
-        - pdus
+        - dataUnits
       properties:
-        pdus:
+        dataUnits:
           contains:
             required:
               - pdu_id
@@ -196,36 +205,6 @@ definitions:
         items:
           $ref: "#/definitions/pool"
 
-  enum_parameter:
-    type: object
-    additionalProperties: false
-    required:
-      - name
-      - value
-    properties:
-      name:
-        type: string
-      value:
-        type: integer
-
-  enum_definition:
-    type: object
-    additionalProperties: false
-    required:
-      - name
-      - type
-      - parameters
-    properties:
-      name:
-        type: string
-        pattern: "^[A-Za-z][A-Za-z0-9]*$"
-      type:
-        type: string
-      parameters:
-        type: array
-        items:
-          $ref: "#/definitions/enum_parameter"
-
   unsigned_integer_type:
     type: string
     description: "Unsigned integral C++ type"
@@ -235,93 +214,119 @@ definitions:
       - uint32_t
       - uint64_t
 
-  bitset_bit:
-    type: object
-    additionalProperties: false
-    required:
-      - name
-      - position
-    properties:
-      name:
-        type: string
-        pattern: "^[A-Za-z][A-Za-z0-9_]*$"
-      position:
-        type: integer
-        description: "Bit index within the value (0 = least significant bit)"
-        minimum: 0
+  datatype_name:
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_]*$"
 
-  bitset_definition:
+  datatype_namespace:
+    type: string
+    description: "C++ namespace associated with the datatype"
+    pattern: "^[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*$"
+
+  datatype_bit_length:
+    type: integer
+    description: "Width of the datatype in bits"
+    minimum: 1
+
+  integer_datatype:
     type: object
+    description: "Unsigned integer narrowed to bitLength bits"
     additionalProperties: false
     required:
       - name
-      - type
-      - bits
+      - kind
+      - underlyingType
+      - bitLength
+      - namespace
     properties:
       name:
-        type: string
-        pattern: "^[A-Za-z][A-Za-z0-9]*$"
-      type:
+        $ref: "#/definitions/datatype_name"
+      kind:
+        const: integer
+      underlyingType:
         $ref: "#/definitions/unsigned_integer_type"
-      bits:
-        type: array
-        minItems: 1
-        maxItems: 64
-        items:
-          $ref: "#/definitions/bitset_bit"
-    allOf:
-      - if:
-          properties:
-            type:
-              const: uint8_t
-          required:
-            - type
-        then:
-          properties:
-            bits:
-              items:
-                properties:
-                  position:
-                    maximum: 7
-      - if:
-          properties:
-            type:
-              const: uint16_t
-          required:
-            - type
-        then:
-          properties:
-            bits:
-              items:
-                properties:
-                  position:
-                    maximum: 15
-      - if:
-          properties:
-            type:
-              const: uint32_t
-          required:
-            - type
-        then:
-          properties:
-            bits:
-              items:
-                properties:
-                  position:
-                    maximum: 31
-      - if:
-          properties:
-            type:
-              const: uint64_t
-          required:
-            - type
-        then:
-          properties:
-            bits:
-              items:
-                properties:
-                  position:
-                    maximum: 63
+      bitLength:
+        $ref: "#/definitions/datatype_bit_length"
+      namespace:
+        $ref: "#/definitions/datatype_namespace"
+      phyTranslation:
+        $ref: "#/definitions/phy_translation"
+
+  array_datatype:
+    type: object
+    description: "Fixed-size array of unsigned integers"
+    additionalProperties: false
+    required:
+      - name
+      - kind
+      - element_type
+      - length
+      - namespace
+    properties:
+      name:
+        $ref: "#/definitions/datatype_name"
+      kind:
+        const: array
+      element_type:
+        $ref: "#/definitions/unsigned_integer_type"
+      namespace:
+        $ref: "#/definitions/datatype_namespace"
+      length:
+        type: integer
+        description: "Number of elements"
+        minimum: 1
+
+  type_module_reference:
+    type: string
+    description: "Fully qualified name of a type declared in a type module"
+    pattern: "^(::)?[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*$"
+
+  enum_datatype:
+    type: object
+    description: >-
+      Scoped enum read from bitLength bits. The enum is an EnumTypeDef of a
+      type module.
+    additionalProperties: false
+    required:
+      - name
+      - kind
+      - type
+      - bitLength
+    properties:
+      name:
+        $ref: "#/definitions/datatype_name"
+      kind:
+        const: enum
+      type:
+        $ref: "#/definitions/type_module_reference"
+      bitLength:
+        $ref: "#/definitions/datatype_bit_length"
+
+  bitset_datatype:
+    type: object
+    description: >-
+      Named flags read from bitSize bits. The flags are a BitfieldTypeDef of a
+      type module.
+    additionalProperties: false
+    required:
+      - name
+      - kind
+      - type
+    properties:
+      name:
+        $ref: "#/definitions/datatype_name"
+      kind:
+        const: bitset
+      type:
+        $ref: "#/definitions/type_module_reference"
+
+  datatype:
+    description: "Datatype of PDU signals: integer, array, enum or bitset"
+    oneOf:
+      - $ref: "#/definitions/integer_datatype"
+      - $ref: "#/definitions/array_datatype"
+      - $ref: "#/definitions/enum_datatype"
+      - $ref: "#/definitions/bitset_datatype"
 
   type_identifier:
     type: string
@@ -376,6 +381,50 @@ definitions:
               type: string
               pattern: "^[A-Za-z][A-Za-z0-9_]*$"
             value:
+              type: integer
+              minimum: 0
+
+  bitfield_type:
+    type: object
+    description: >-
+      Flags stored in an etl::bitset of bitSize bits. Each discrete whose value
+      is a single bit (and whose mask, if given, equals the value) gets a
+      test<Name>() accessor.
+    additionalProperties: false
+    required:
+      - typeName
+      - name
+      - baseType
+      - bitSize
+      - discretes
+    properties:
+      typeName:
+        const: BitfieldTypeDef
+      name:
+        $ref: "#/definitions/type_identifier"
+      baseType:
+        $ref: "#/definitions/unsigned_integer_type"
+      bitSize:
+        type: integer
+        minimum: 1
+        maximum: 64
+      discretes:
+        type: array
+        minItems: 1
+        items:
+          type: object
+          additionalProperties: false
+          required:
+            - name
+            - value
+          properties:
+            name:
+              type: string
+              pattern: "^[A-Za-z][A-Za-z0-9_]*$"
+            value:
+              type: integer
+              minimum: 0
+            mask:
               type: integer
               minimum: 0
 
@@ -500,6 +549,7 @@ definitions:
           oneOf:
             - $ref: "#/definitions/alias_type"
             - $ref: "#/definitions/enum_type"
+            - $ref: "#/definitions/bitfield_type"
             - $ref: "#/definitions/string_type"
             - $ref: "#/definitions/struct_type"
             - $ref: "#/definitions/array_type"
@@ -747,7 +797,6 @@ definitions:
           type: string
       commonInclude:
         type: string
-        description: "Include path of the generated common header"
       proxyInclude:
         type: string
         description: "Include path of the generated proxy header"
@@ -862,21 +911,16 @@ definitions:
     type: string
     pattern: "^[A-Za-z_][A-Za-z0-9_]*$"
 
-  signal_bit_length:
-    type: integer
-    description: "Signal width in bits"
-    minimum: 1
-
   phy_translation:
     type: object
     additionalProperties: false
     required:
       - offset
-      - scaling_factor
+      - scalingFactor
     properties:
       offset:
         type: number
-      scaling_factor:
+      scalingFactor:
         type: number
         not: {const: 0}
 
@@ -925,128 +969,33 @@ definitions:
   transmission:
     type: object
     additionalProperties: false
-    required: [modeFalse, modeTrue]
+    required: [enqueue_retry_attempts, modeFalse, modeTrue]
     properties:
+      enqueue_retry_attempts:
+        type: integer
+        description: "Maximum number of queue enqueue attempts per scheduled send"
+        minimum: 1
+        maximum: 255
       modeFalse:
         $ref: "#/definitions/transmission_mode"
       modeTrue:
         $ref: "#/definitions/transmission_mode"
 
-  unsigned_integer_signal:
-    type: object
-    description: "Signal read as a plain unsigned integer"
-    additionalProperties: false
-    required:
-      - name
-      - type
-      - bit_length
-    properties:
-      name:
-        $ref: "#/definitions/signal_name"
-      type:
-        $ref: "#/definitions/unsigned_integer_type"
-      bit_length:
-        $ref: "#/definitions/signal_bit_length"
-      phy_translation:
-        $ref: "#/definitions/phy_translation"
-      trigger_on_change:
-        type: boolean
-    allOf:
-      - if:
-          properties:
-            type:
-              const: uint8_t
-          required:
-            - type
-        then:
-          properties:
-            bit_length:
-              maximum: 8
-      - if:
-          properties:
-            type:
-              const: uint16_t
-          required:
-            - type
-        then:
-          properties:
-            bit_length:
-              maximum: 16
-      - if:
-          properties:
-            type:
-              const: uint32_t
-          required:
-            - type
-        then:
-          properties:
-            bit_length:
-              maximum: 32
-      - if:
-          properties:
-            type:
-              const: uint64_t
-          required:
-            - type
-        then:
-          properties:
-            bit_length:
-              maximum: 64
-
-  array_signal:
-    type: object
-    description: "Signal read as a fixed-size array of unsigned integers"
-    additionalProperties: false
-    required:
-      - name
-      - type
-      - element_type
-      - bit_length
-    properties:
-      name:
-        $ref: "#/definitions/signal_name"
-      type:
-        const: array
-      element_type:
-        $ref: "#/definitions/unsigned_integer_type"
-      bit_length:
-        $ref: "#/definitions/signal_bit_length"
-      trigger_on_change:
-        type: boolean
-
-  enum_or_bitset_signal:
-    type: object
-    description: >-
-      Signal whose type names an enum or bitset declared in the same PDU
-      (see 'enums' and 'bitsets').
-    additionalProperties: false
-    required:
-      - name
-      - type
-      - bit_length
-    properties:
-      name:
-        $ref: "#/definitions/signal_name"
-      type:
-        type: string
-        pattern: "^[A-Za-z][A-Za-z0-9]*$"
-        not:
-          anyOf:
-            - $ref: "#/definitions/unsigned_integer_type"
-            - const: array
-      bit_length:
-        $ref: "#/definitions/signal_bit_length"
-      trigger_on_change:
-        type: boolean
-
   pdu_signal:
-    description: "Signal of a PDU: unsigned integer, array, enum or bitset"
-    oneOf:
-      - $ref: "#/definitions/unsigned_integer_signal"
-      - $ref: "#/definitions/array_signal"
-      - $ref: "#/definitions/enum_or_bitset_signal"
+    type: object
+    additionalProperties: false
+    required:
+      - name
+      - datatype
+    properties:
+      name:
+        $ref: "#/definitions/signal_name"
+      datatype:
+        $ref: "#/definitions/datatype_name"
+      trigger_on_change:
+        type: boolean
 
-  pdu:
+  dataUnit:
     type: object
     additionalProperties: false
     dependencies:
@@ -1058,18 +1007,12 @@ definitions:
             generation_mode: {const: mock}
           required: [generation_mode]
         then:
-          properties:
-            headers:
-              required: [reader_mock]
+          required: [readerMockInclude]
       - if:
           required: [transmission]
         then:
-          required: [pdu_id]
+          required: [pdu_id, writerInclude]
           properties:
-            headers:
-              required: [writer]
-              properties:
-                writer: {type: string, minLength: 1}
             generation_mode:
               const: normal
     required:
@@ -1077,7 +1020,8 @@ definitions:
       - namespace
       - size
       - signals
-      - headers
+      - commonInclude
+      - readerInclude
     properties:
       name:
         type: string
@@ -1111,35 +1055,26 @@ definitions:
         pattern: "^[A-Za-z][A-Za-z0-9]*$"
       transmission:
         $ref: "#/definitions/transmission"
-      headers:
-        type: object
-        additionalProperties: false
-        required:
-          - common
-          - reader
-        properties:
-          common:
-            type: string
-            minLength: 1
-          reader:
-            type: string
-            minLength: 1
-          reader_mock:
-            type: string
-            minLength: 1
-          writer:
-            type: string
-            minLength: 1
-      enums:
+      commonInclude:
+        type: string
+        minLength: 1
+      readerInclude:
+        type: string
+        minLength: 1
+      readerMockInclude:
+        type: string
+        minLength: 1
+      writerInclude:
+        type: string
+        minLength: 1
+      typeIncludes:
         type: array
-        description: "Enum type definitions scoped to this PDU"
+        description: >-
+          Headers declaring the enum and bitset types of the signals, typically
+          the `header` of a type module (see 'typeModules').
         items:
-          $ref: "#/definitions/enum_definition"
-      bitsets:
-        type: array
-        description: "Bitfield type definitions scoped to this PDU"
-        items:
-          $ref: "#/definitions/bitset_definition"
+          type: string
+
       signals:
         type: array
         items:

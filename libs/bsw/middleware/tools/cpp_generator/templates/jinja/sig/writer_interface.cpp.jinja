@@ -1,0 +1,187 @@
+/********************************************************************************
+ * Copyright (c) 2026 BMW AG
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Apache License Version 2.0 which is available at
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ ********************************************************************************/
+{% from "macros/common.jinja" import file_header %}{{ file_header() }}
+{% from "macros/signals.jinja" import signal_param, signal_all_ones_expr -%}
+#include "{{ dataUnit.writerInclude }}"
+
+#include <etl/bit_stream.h>
+#include <etl/limits.h>
+#include <etl/span.h>
+#include <cstdint>
+
+#include "middleware/sig/core/PhysicalSignalConversion.h"
+#include "middleware/sig/core/SignalCodec.h"
+#include "middleware/shm/PduDefinitions.h"
+#include "middleware/shm/QueueDefinitions.h"
+#include "middleware/svc/core/LoggerApi.h"
+{% if dataUnit.transmission is defined %}
+#include "middleware/{{ dataUnit.writer_cluster }}Cluster.h"
+{% endif %}
+
+namespace {{ dataUnit.namespace }}
+{
+
+static_assert(
+    ({{ dataUnit.signals | sum(attribute='datatype.bitLength') }}U <= ({{ dataUnit.size }}U * 8U)),
+    "Configured PDU signals exceed the shared PDU buffer size.");
+
+{{ dataUnit.name }}Writer::{{ dataUnit.name }}Writer()
+: {{ dataUnit.name }}Writer({{ dataUnit.name }}{
+{% for signal in dataUnit.signals %}
+      {{ signal_all_ones_expr(signal) }}{{ "," if not loop.last }}
+{% endfor %}
+  })
+{}
+
+{{ dataUnit.name }}Writer::{{ dataUnit.name }}Writer(const {{ dataUnit.name }}& initialValue)
+: pdu_(initialValue)
+{
+{% if dataUnit.transmission is defined %}
+    middleware::register{{ dataUnit.name }}Writer(
+        etl::delegate<void()>::create<{{ dataUnit.name }}Writer, &{{ dataUnit.name }}Writer::cyclic>(*this));
+{% endif %}
+}
+{% if dataUnit.transmission is defined %}
+
+{{ dataUnit.name }}Writer::~{{ dataUnit.name }}Writer()
+{
+    middleware::unregister{{ dataUnit.name }}Writer(
+        etl::delegate<void()>::create<{{ dataUnit.name }}Writer, &{{ dataUnit.name }}Writer::cyclic>(*this));
+}
+
+void {{ dataUnit.name }}Writer::triggerPduEvent()
+{
+    static_cast<void>(transmissionManager_.triggerEvent());
+}
+
+void {{ dataUnit.name }}Writer::cyclic()
+{
+    bool const scheduled = transmissionManager_.cyclic();
+    if (scheduled)
+    {
+        retryEnqueue_ = true;
+        retryAttempts_ = 0U;
+    }
+
+    if (retryEnqueue_)
+    {
+        queuePduId();
+    }
+}
+
+void {{ dataUnit.name }}Writer::setActiveCondition(bool const active)
+{
+    static_cast<void>(transmissionManager_.setActiveCondition(active));
+{% if not dataUnit.transmission.modeTrue.strategies and not dataUnit.transmission.modeFalse.strategies %}
+    retryEnqueue_ = false;
+    retryAttempts_ = 0U;
+{% elif not dataUnit.transmission.modeTrue.strategies %}
+    if (active)
+    {
+        retryEnqueue_ = false;
+        retryAttempts_ = 0U;
+    }
+{% elif not dataUnit.transmission.modeFalse.strategies %}
+    if (!active)
+    {
+        retryEnqueue_ = false;
+        retryAttempts_ = 0U;
+    }
+{% endif %}
+}
+
+void {{ dataUnit.name }}Writer::queuePduId()
+{
+    middleware::shm::OutboundPduQueue::Sender sender{*middleware::shm::getOutboundPduQueue()};
+    const bool success = sender.write(middleware::shm::PDU_ID_{{ dataUnit.name | upper }});
+    if (!success)
+    {
+        ++retryAttempts_;
+        retryEnqueue_ = retryAttempts_ < maxEnqueueRetryAttempts_;
+        if (retryAttempts_ <= maxEnqueueRetryAttempts_)
+        {
+            const bool exhausted = retryAttempts_ == maxEnqueueRetryAttempts_;
+            middleware::logger::LogLevel const level = exhausted
+                ? middleware::logger::LogLevel::Error
+                : middleware::logger::LogLevel::Warning;
+            middleware::logger::logPduFailure(
+                level,
+                middleware::logger::Error::OutboundPduQueueFull,
+                middleware::shm::PDU_ID_{{ dataUnit.name | upper }});
+        }
+    }
+
+    else
+    {
+        retryEnqueue_ = false;
+        retryAttempts_ = 0U;
+    }
+}
+{% endif %}
+
+void {{ dataUnit.name }}Writer::write(const {{ dataUnit.name }}& value)
+{
+{% set trigger_signals = dataUnit.signals | selectattr("trigger_on_change", "defined") | selectattr("trigger_on_change") | list %}
+{% if dataUnit.transmission is defined and trigger_signals %}
+    bool changed = false;
+{% for signal in trigger_signals %}
+    changed = changed || pdu_.{{ signal.name }} != value.{{ signal.name }};
+{% endfor %}
+{% endif %}
+    pdu_ = value;
+{% if dataUnit.transmission is defined and trigger_signals %}
+    if (changed)
+    {
+        triggerPduEvent();
+    }
+{% endif %}
+}
+
+{% for signal in dataUnit.signals %}
+void {{ dataUnit.name }}Writer::write{{ signal.name | pascalCase }}({{ signal_param(signal) }})
+{
+{% if dataUnit.transmission is defined and signal.trigger_on_change %}
+    bool const changed = pdu_.{{ signal.name }} != value;
+{% endif %}
+    pdu_.{{ signal.name }} = value;
+{% if dataUnit.transmission is defined and signal.trigger_on_change %}
+    if (changed)
+    {
+        triggerPduEvent();
+    }
+{% endif %}
+}
+{% if signal.datatype.phyTranslation %}
+
+void {{ dataUnit.name }}Writer::write{{ signal.name | pascalCase }}FromPhysical(double const value)
+{
+    auto const raw = ::middleware::sig::core::physicalToRaw(
+        value, {{ signal.datatype.phyTranslation.scalingFactor }}, {{ signal.datatype.phyTranslation.offset }}, {{ signal.datatype.bitLength }}U);
+    if (raw)
+    {
+        write{{ signal.name | pascalCase }}(static_cast<{{ signal.datatype.underlyingType }}>(*raw));
+    }
+}
+{% endif %}
+
+{% endfor %}
+void {{ dataUnit.name }}Writer::commit()
+{
+    // Serialize in declaration order to match the reader's bit stream.
+    {{ dataUnit.name }}Buffer encodedData{};
+    etl::bit_stream_writer stream{
+        etl::make_span(encodedData), etl::bit_order::msb_first, {}, etl::endian::big};
+{% for signal in dataUnit.signals %}
+    ::middleware::sig::core::codec::writeSignal<{{ signal.datatype.bitLength }}U>(stream, pdu_.{{ signal.name }});
+{% endfor %}
+    middleware::shm::get{{ dataUnit.name | capitalize }}()->store(encodedData);
+}
+
+}  // namespace {{ dataUnit.namespace }}

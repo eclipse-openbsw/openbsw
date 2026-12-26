@@ -31,6 +31,7 @@ using namespace org::test::signal;
 constexpr uint32_t CYCLIC_TICKS{5000U};
 constexpr uint32_t REPETITION_TICKS{1000U};
 constexpr uint32_t DEBOUNCE_TICKS{100U};
+constexpr uint32_t MAX_ENQUEUE_ATTEMPTS{5U};
 
 static_assert(!std::is_copy_constructible<samplePduWithCrcWriter>::value);
 static_assert(!std::is_move_constructible<samplePduWithCrcWriter>::value);
@@ -146,7 +147,7 @@ TEST_F(PduWriterSchedulingTest, ModeChangesAndEventsArePublishedOnClusterTicks)
     EXPECT_TRUE(queue_->isEmpty()) << "No additional repetition may be generated";
 }
 
-TEST_F(PduWriterSchedulingTest, FullQueueDropsNotificationButKeepsCommittedPayload)
+TEST_F(PduWriterSchedulingTest, FullQueueRetriesUpToConfiguredAttemptsAndKeepsCommittedPayload)
 {
     samplePduWithCrcWriter writer{zeroCrcPdu()};
     advanceTicks(1U);
@@ -167,14 +168,101 @@ TEST_F(PduWriterSchedulingTest, FullQueueDropsNotificationButKeepsCommittedPaylo
 
     advanceTicks(CYCLIC_TICKS);
     EXPECT_EQ(queue_->getStats().lostMessages, lostBefore + 1U)
-        << "A failed scheduled notification must be counted exactly once";
+        << "The first failed scheduled notification must be counted";
+
+    advanceTicks(MAX_ENQUEUE_ATTEMPTS - 1U);
+    EXPECT_EQ(queue_->getStats().lostMessages, lostBefore + MAX_ENQUEUE_ATTEMPTS)
+        << "Retries must continue up to the configured attempt limit";
+
+    advanceTicks(1U);
+    EXPECT_EQ(queue_->getStats().lostMessages, lostBefore + MAX_ENQUEUE_ATTEMPTS)
+        << "No further retries are allowed after reaching the configured attempt limit";
+
     samplePduWithCrcBuffer payload{};
     middleware::shm::getMemoryLayout().samplePduWithCrc.load(payload);
     EXPECT_EQ(payload[1], 0x90U) << "Queue failure must not roll back the shared payload";
 
     drain();
     writer.commit();
-    EXPECT_TRUE(queue_->isEmpty()) << "An explicit commit must not announce the PDU";
+    advanceTicks(1U);
+    EXPECT_TRUE(queue_->isEmpty())
+        << "After retries are exhausted, an explicit commit must not leave a pending retry";
+}
+
+TEST_F(PduWriterSchedulingTest, PendingRetrySucceedsWhenQueueCapacityReturns)
+{
+    samplePduWithCrcWriter writer{zeroCrcPdu()};
+    advanceTicks(1U);
+    drain();
+
+    middleware::shm::OutboundPduQueue::Sender sender{*queue_};
+    while (!queue_->isFull())
+    {
+        ASSERT_TRUE(sender.write(middleware::shm::PDU_ID_SAMPLEPDUWITHCRC));
+    }
+
+    auto const lostBefore = queue_->getStats().lostMessages;
+    advanceTicks(CYCLIC_TICKS);
+    ASSERT_EQ(queue_->getStats().lostMessages, lostBefore + 1U)
+        << "The initial full-queue enqueue must be counted";
+
+    drain();
+    advanceTicks(1U);
+    ASSERT_EQ(queue_->size(), 1U) << "The retry must use the newly available queue capacity";
+    EXPECT_EQ(queue_->getStats().lostMessages, lostBefore + 1U)
+        << "A successful retry must not increase the lost-message count";
+    middleware::shm::OutboundPduQueue::Receiver receiver{*queue_};
+    EXPECT_EQ(receiver.peek(), middleware::shm::PDU_ID_SAMPLEPDUWITHCRC);
+
+    drain();
+    advanceTicks(1U);
+    EXPECT_TRUE(queue_->isEmpty()) << "A successful retry must clear the pending retry";
+}
+
+TEST_F(PduWriterSchedulingTest, SwitchingToNoTransmissionModeCancelsPendingRetries)
+{
+    samplePduWithCrcWriter writer{zeroCrcPdu()};
+    advanceTicks(1U);
+    drain();
+
+    middleware::shm::OutboundPduQueue::Sender sender{*queue_};
+    while (!queue_->isFull())
+    {
+        ASSERT_TRUE(sender.write(middleware::shm::PDU_ID_SAMPLEPDUWITHCRC));
+    }
+    auto const lostBefore = queue_->getStats().lostMessages;
+
+    advanceTicks(CYCLIC_TICKS);
+    ASSERT_EQ(queue_->getStats().lostMessages, lostBefore + 1U)
+        << "The scheduled send must create a pending retry";
+
+    writer.setActiveCondition(true);
+    advanceTicks(MAX_ENQUEUE_ATTEMPTS);
+    EXPECT_EQ(queue_->getStats().lostMessages, lostBefore + 1U)
+        << "Entering an empty mode must cancel all remaining retries";
+}
+
+TEST_F(PduWriterSchedulingTest, SwitchingBackToEventOnlyModeDoesNotRetryFailedEvent)
+{
+    samplePduWithDatatypesWriter writer{zeroDatatypesPdu()};
+    middleware::shm::OutboundPduQueue::Sender sender{*queue_};
+    while (!queue_->isFull())
+    {
+        ASSERT_TRUE(sender.write(middleware::shm::PDU_ID_SAMPLEPDUWITHDATATYPES));
+    }
+
+    writer.writeFirstSignal(2U);
+    auto const lostBefore = queue_->getStats().lostMessages;
+    advanceTicks(1U);
+    ASSERT_EQ(queue_->getStats().lostMessages, lostBefore + 1U)
+        << "The event enqueue must fail while the queue is full";
+
+    writer.setActiveCondition(true);
+    drain();
+    writer.setActiveCondition(false);
+    advanceTicks(1U);
+    EXPECT_TRUE(queue_->isEmpty())
+        << "Switching back to the event-only mode must not resume a canceled retry";
 }
 
 TEST_F(PduWriterSchedulingTest, AllStrategiesExecuteWhenCyclicAndEventAreDueTogether)

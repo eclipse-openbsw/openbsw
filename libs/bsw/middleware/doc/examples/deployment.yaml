@@ -52,30 +52,89 @@ allocators:
 
 outbound_pdu_queue_size: 10
 
-pdus:
+# [signal-datatypes-start]
+datatypes:
+  - name: Speed
+    namespace: features::communication
+    kind: integer
+    underlyingType: uint16_t
+    bitLength: 16
+    phyTranslation: {offset: 0.0, scalingFactor: 0.1}
+  - name: Gear
+    kind: enum
+    type: features::communication::Gear
+    bitLength: 2
+  - name: Lights
+    kind: bitset
+    type: features::communication::Lights
+# [signal-datatypes-end]
+
+dataUnits:
+  # [signal-data-unit-start]
+  - name: vehicleStatus
+    size: 3
+    namespace: features::communication
+    commonInclude: features/communication/vehicleStatusCommon.h
+    readerInclude: features/communication/vehicleStatusReader.h
+    writerInclude: features/communication/vehicleStatusWriter.h
+    typeIncludes: [features/communication/vehicleStatusTypes.h]
+    signals:
+      - {name: speed, datatype: Speed}
+      - {name: gear, datatype: Gear, trigger_on_change: true}
+      - {name: lights, datatype: Lights}
+    # [signal-data-unit-end]
+    # [signal-pdu-start]
+    pdu_id: 2
+    writer_cluster: Core0
+    transmission:
+      enqueue_retry_attempts: 5
+      modeFalse:
+        strategies:
+          - cyclic: {ms: 100}
+          - event: {debounce_ms: 20, repetitions: 2, repetition_cycle: 50}
+      modeTrue:
+        strategies: []
+    # [signal-pdu-end]
+    # Keeps this writer example out of the mock build.
+    generation_mode: normal
+  # [signal-mock-start]
   - name: samplePduWithCrc
     pdu_id: 1
     size: 8
     namespace: features::communication
-    headers:
-      common: features/communication/samplePduWithCrcCommon.h
-      reader: features/communication/samplePduWithCrcReader.h
-      reader_mock: features/communication/samplePduWithCrcReaderMock.h
+    commonInclude: features/communication/samplePduWithCrcCommon.h
+    readerInclude: features/communication/samplePduWithCrcReader.h
+    readerMockInclude: features/communication/samplePduWithCrcReaderMock.h
     signals:
       - name: crc
-        type: uint8_t
-        bit_length: 8
+        datatype: uint8_t
       - name: firstSignal
-        type: uint8_t
-        bit_length: 8
+        datatype: uint8_t
       - name: secondSignal
-        type: uint16_t
-        bit_length: 16
+        datatype: uint16_t
       - name: thirdSignal
-        type: uint32_t
-        bit_length: 32
+        datatype: uint32_t
+  # [signal-mock-end]
 
 typeModules:
+  # [signal-type-module-start]
+  - namespace: features::communication
+    header: features/communication/vehicleStatusTypes.h
+    types:
+      - typeName: EnumTypeDef
+        name: Gear
+        underlyingType: uint8_t
+        enumerators:
+          - {name: Park, value: 0}
+          - {name: Drive, value: 1}
+      - typeName: BitfieldTypeDef
+        name: Lights
+        baseType: uint8_t
+        bitSize: 2
+        discretes:
+          - {name: Left, value: 0x1}
+          - {name: Right, value: 0x2}
+  # [signal-type-module-end]
   - namespace: features::communication::DummyService
     header: features/communication/dummy_serviceTypes.h
     types:
