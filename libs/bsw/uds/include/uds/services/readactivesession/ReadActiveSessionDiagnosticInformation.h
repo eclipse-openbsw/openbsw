@@ -16,8 +16,8 @@ namespace uds
 {
 
 /**
- * @file    ReadActiveSessionDiagnosticInformation.h
- * @brief   UDS service ReadDataByIdentifier ($22) — DID 0xF186
+ * \file    ReadActiveSessionDiagnosticInformation.h
+ * \brief   UDS service ReadDataByIdentifier ($22) — DID 0xF186
  *          ActiveDiagnosticSessionDataIdentifier
  *
  * ISO 14229-1:2020 §C.1 — Standardized Data Identifier 0xF186
@@ -56,15 +56,14 @@ namespace uds
  * Registered via UdsSystem::addDiagJobs() → _jobRoot.addAbstractDiagJob(_read22F186).
  * Wired via UdsSystem::init() → _read22F186.setSessionManager(_diagnosticSessionControl).
  *
- * @see ISO 14229-1:2020 Table C.1 — standardizedDataIdentifier 0xF186
- * @see DataIdentifierJob
- * @see IDiagSessionManager
+ * \see ISO 14229-1:2020 Table C.1 — standardizedDataIdentifier 0xF186
+ * \see DataIdentifierJob
+ * \see IDiagSessionManager
  */
-class ReadActiveSessionDiagnosticInformation : public DataIdentifierJob
+class ReadActiveSessionDiagnosticInformation final : public DataIdentifierJob
 {
 public:
     /**
-     * Constructor.
      * Registers as handler for the 3-byte request [0x22, 0xF1, 0x86].
      * Session mask: ALL_SESSIONS — accessible in any session without security access.
      */
@@ -75,27 +74,27 @@ public:
      * Must be called before the job is added to the DiagJobRoot.
      * In production: call during UdsSystem::init().
      *
-     * @param sessionManager  Reference to the active IDiagSessionManager instance.
+     * \param sessionManager  Reference to the active IDiagSessionManager instance.
      */
     void setSessionManager(IDiagSessionManager const& sessionManager);
 
 private:
-    static uint8_t const DID_HIGH = 0xF1U;
-    static uint8_t const DID_LOW  = 0x86U;
-
     /**
      * Process the 0xF186 request.
      * Reads active session from IDiagSessionManager and sends positive response.
      *
-     * @param connection    Active incoming diagnostic connection
-     * @param request       Request bytes as seen by this job (after SID prefix)
-     * @param requestLength Length of request
-     * @return DiagReturnCode::OK on success; NRC code on failure
+     * \param connection    Active incoming diagnostic connection
+     * \param request       Request bytes as seen by this job (after SID prefix)
+     * \param requestLength Length of request
+     * \return DiagReturnCode::OK on success; NRC code on failure
      */
     DiagReturnCode::Type process(
         IncomingDiagConnection& connection,
         uint8_t const request[],
         uint16_t requestLength) override;
+
+    static uint8_t const DID_HIGH = 0xF1U;
+    static uint8_t const DID_LOW  = 0x86U;
 
     /// Statically allocated 3-byte request [SID=0x22, DID_H=0xF1, DID_L=0x86]
     static ::etl::array<uint8_t, 3U> const _implementedRequest;

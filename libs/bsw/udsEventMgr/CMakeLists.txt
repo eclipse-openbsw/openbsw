@@ -1,7 +1,6 @@
 add_library(
-    udsEventMgr
-    src/udsEventMgr/DebounceCounter.cpp src/udsEventMgr/DebounceImmediate.cpp
-    src/udsEventMgr/DebounceTimeBased.cpp src/udsEventMgr/EventManager.cpp)
+    udsEventMgr src/uds/DebounceCounter.cpp src/uds/DebounceImmediate.cpp
+                src/uds/DebounceTimeBased.cpp src/uds/UdsEventManager.cpp)
 
 target_include_directories(udsEventMgr PUBLIC include)
 

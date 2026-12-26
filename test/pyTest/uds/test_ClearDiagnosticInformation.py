@@ -8,10 +8,11 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 
+import os
+
 import pytest
 import udsoncan.services as uds
 from helpers.helper_functions import hexlify, run_process
-import os
 
 
 # ---------------------------------------------------------------------------

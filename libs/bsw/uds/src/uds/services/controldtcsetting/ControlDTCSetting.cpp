@@ -10,12 +10,12 @@
 
 #include "uds/services/controldtcsetting/ControlDTCSetting.h"
 
+#include "uds/DiagManager.h"
 #include "uds/UdsLogger.h"
 #include "uds/connection/IncomingDiagConnection.h"
 #include "uds/session/ApplicationExtendedSession.h"
 #include "uds/session/DiagSession.h"
 #include "uds/session/IDiagSessionManager.h"
-#include "udsDiagMgr/DiagMgr.h"
 
 namespace uds
 {
@@ -29,10 +29,10 @@ ControlDTCSetting::ControlDTCSetting()
     EXPECTED_REQUEST_LENGTH,
     RESPONSE_LENGTH,
     DiagSessionMask::getInstance() << DiagSession::APPLICATION_EXTENDED_SESSION())
-, _diagMgr(nullptr)
-{
-    enableSuppressPositiveResponse();
-}
+, _diagManager(nullptr)
+{}
+
+void ControlDTCSetting::init() { enableSuppressPositiveResponse(); }
 
 DiagReturnCode::Type ControlDTCSetting::process(
     IncomingDiagConnection& connection,
@@ -43,25 +43,25 @@ DiagReturnCode::Type ControlDTCSetting::process(
     uint8_t const dtcSettingType = requestView[0U];
     Logger::debug(UDS, "ControlDTCSetting %d", dtcSettingType);
 
-    switch (dtcSettingType)
+    switch (static_cast<DtcMode>(dtcSettingType))
     {
-        case CONTROL_DTC_SETTING_ON:
+        case DtcMode::CONTROL_DTC_SETTING_ON:
         {
             // Enable DTC confirmation — forward to FaultManager
-            if (_diagMgr != nullptr)
+            if (_diagManager != nullptr)
             {
-                _diagMgr->setDTCSettingEnabled(true);
-                Logger::debug(UDS, "DTC setting enabled via DiagMgr");
+                _diagManager->dtcSettingEnabled(true);
+                Logger::debug(UDS, "DTC setting enabled via DiagManager");
             }
             break;
         }
-        case CONTROL_DTC_SETTING_OFF:
+        case DtcMode::CONTROL_DTC_SETTING_OFF:
         {
             // Disable DTC confirmation — no new DTCs confirmed while OFF
-            if (_diagMgr != nullptr)
+            if (_diagManager != nullptr)
             {
-                _diagMgr->setDTCSettingEnabled(false);
-                Logger::debug(UDS, "DTC setting disabled via DiagMgr");
+                _diagManager->dtcSettingEnabled(false);
+                Logger::debug(UDS, "DTC setting disabled via DiagManager");
             }
             break;
         }

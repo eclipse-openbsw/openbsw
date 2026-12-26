@@ -1,5 +1,5 @@
 /********************************************************************************
- * Copyright (c) 2026 BMW AG
+ * Copyright (c) 2026 KPIT Technologies Ltd
  *
  * This program and the accompanying materials are made available under the
  * terms of the Apache License Version 2.0 which is available at
@@ -10,28 +10,28 @@
 
 #pragma once
 
+#include "uds/FaultManagementConfig.h"
 #include "uds/base/Service.h"
-#include "udsFaultMgr/FaultManagementConfig.h"
 
 namespace uds
 {
 class IncomingDiagConnection;
-class DiagMgr;
+class DiagManager;
 
 /**
  * UDS service ReadDTCInformation (0x19).
  *
- * Backed by DiagMgr/FaultManager for real DTC data
+ * Backed by DiagManager/FaultManager for real DTC data
  * Supported sub-functions:
  *   0x02 — ReportDTCByStatusMask
  *   0x04 — ReportDTCSnapshotRecordByDTCNumber
  *   0x06 — ReportDTCExtendedDataRecordByDTCNumber
  *   0x0A — ReportSupportedDTCs
  */
-class ReadDTCInformation : public Service
+class ReadDTCInformation final : public Service
 {
 public:
-    enum SubFunction
+    enum class SubFunction : uint8_t
     {
         REPORT_DTC_BY_STATUS_MASK                     = 0x02,
         REPORT_DTC_SNAPSHOT_RECORD_BY_DTC_NUMBER      = 0x04,
@@ -41,12 +41,15 @@ public:
 
     explicit ReadDTCInformation();
 
+    /** Set up the default NRC. Call during UdsSystem::init(). */
+    void init();
+
     /**
-     * Wire the DiagMgr backend. Call during UdsSystem::init() before addDiagJobs().
+     * Wire the DiagManager backend. Call during UdsSystem::init() before addDiagJobs().
      * When set, all sub-functions use real FaultManager data.
      * Without it, a safe stub response is returned.
      */
-    void setDiagMgr(DiagMgr* diagMgr) { _diagMgr = diagMgr; }
+    void setDiagManager(DiagManager* diagMgr) { _diagManager = diagMgr; }
 
 private:
     DiagReturnCode::Type verify(uint8_t const* request, uint16_t requestLength) override;
@@ -68,7 +71,7 @@ private:
     DiagReturnCode::Type handleReportSupportedDTCs(
         IncomingDiagConnection& connection, uint8_t const request[], uint16_t requestLength);
 
-    DiagMgr* _diagMgr;
+    DiagManager* _diagManager;
 };
 
 } // namespace uds

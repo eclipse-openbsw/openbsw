@@ -1,5 +1,5 @@
 /********************************************************************************
- * Copyright (c) 2026 BMW AG
+ * Copyright (c) 2026 KPIT Technologies Ltd
  *
  * This program and the accompanying materials are made available under the
  * terms of the Apache License Version 2.0 which is available at
@@ -33,7 +33,7 @@ public:
     , fSessionManager()
     {}
 
-    virtual void SetUp()
+    void SetUp() override
     {
         fClearDiagnosticInformation.setDefaultDiagSessionManager(fSessionManager);
     }
@@ -44,6 +44,7 @@ protected:
     StrictMock<DiagSessionManagerMock> fSessionManager;
 };
 
+/** groupOfDTC 0xFFFFFF (all DTCs) returns a positive response. */
 TEST_F(ClearDiagnosticInformationTest, execute_with_group_all_dtcs_should_return_DiagReturnCode_OK)
 {
     uint8_t request[] = {
@@ -68,6 +69,7 @@ TEST_F(ClearDiagnosticInformationTest, execute_with_group_all_dtcs_should_return
         fClearDiagnosticInformation.execute(fIncomingDiagConnection, request, sizeof(request)));
 }
 
+/** Unsupported groupOfDTC value is rejected as out of range. */
 TEST_F(
     ClearDiagnosticInformationTest,
     execute_with_unsupported_group_should_return_ISO_REQUEST_OUT_OF_RANGE)
@@ -94,6 +96,7 @@ TEST_F(
         fClearDiagnosticInformation.execute(fIncomingDiagConnection, request, sizeof(request)));
 }
 
+/** A non-"all DTCs" group (e.g. powertrain) is rejected as out of range. */
 TEST_F(
     ClearDiagnosticInformationTest,
     execute_with_powertrain_group_should_return_ISO_REQUEST_OUT_OF_RANGE)
@@ -120,6 +123,7 @@ TEST_F(
         fClearDiagnosticInformation.execute(fIncomingDiagConnection, request, sizeof(request)));
 }
 
+/** A request shorter than the expected 3-byte groupOfDTC is rejected as malformed. */
 TEST_F(ClearDiagnosticInformationTest, execute_with_invalid_length_should_return_ISO_INVALID_FORMAT)
 {
     uint8_t request[] = {

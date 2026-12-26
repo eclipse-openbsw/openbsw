@@ -1,6 +1,6 @@
 /********************************************************************************
  * Copyright (c) 2024 Accenture
- * Copyright (c) 2026 An Dao
+ * Copyright (c) 2026 KPIT Technologies Ltd
  *
  * This program and the accompanying materials are made available under the
  * terms of the Apache License Version 2.0 which is available at
@@ -11,19 +11,23 @@
 
 #include "systems/UdsSystem.h"
 
-#include <busid/BusId.h>
+#include "busid/BusId.h"
+#include "lifecycle/LifecycleManager.h"
+#include "transport/ITransportSystem.h"
+#include "transport/TransportConfiguration.h"
+
 #include <etl/array.h>
-#include <lifecycle/LifecycleManager.h>
-#include <transport/ITransportSystem.h>
-#include <transport/TransportConfiguration.h>
 
 namespace uds
 {
-uint8_t const responseData22Cf01[]
+namespace
+{
+uint8_t const RESPONSE_DATA_22_CF01[]
     = {0x01, 0x02, 0x00, 0x02, 0x22, 0x02, 0x16, 0x0F, 0x01, 0x00, 0x00, 0x6D,
        0x2F, 0x00, 0x00, 0x01, 0x06, 0x00, 0x00, 0x8F, 0xE0, 0x00, 0x00, 0x01};
+} // namespace
 
-etl::array<uint8_t, 3> storedData2eCf03 = {0};
+etl::array<uint8_t, 3> storedData2eCf03{0x00U, 0x00U, 0x00U};
 
 #ifdef PLATFORM_SUPPORT_UDS_DEMO_SERVICES
 // VIN (DID F190) - 17-byte writable scratchpad.
@@ -48,13 +52,13 @@ uint8_t const bootSwVersionData[] = {'B', 'O', 'O', 'T', '-', '1', '.', '0'};
 #endif
 
 UdsSystem::UdsSystem(
-    lifecycle::LifecycleManager& lManager,
+    lifecycle::LifecycleManager& lifecycleManager,
     transport::ITransportSystem& transportSystem,
     ::async::ContextType context,
     uint16_t udsAddress)
 : AsyncLifecycleComponent()
 , ::etl::singleton_base<UdsSystem>(*this)
-, _udsLifecycleConnector(lManager)
+, _udsLifecycleConnector(lifecycleManager)
 , _transportSystem(transportSystem)
 , _jobRoot()
 , _diagnosticSessionControl(_udsLifecycleConnector, context, _dummySessionPersistence)
@@ -81,7 +85,7 @@ UdsSystem::UdsSystem(
 , _startRoutine()
 , _stopRoutine()
 , _requestRoutineResults()
-, _read22Cf01(0xCF01, responseData22Cf01)
+, _read22Cf01(0xCF01, RESPONSE_DATA_22_CF01)
 , _read22Cf02()
 , _write2eCf03(0xCF03, storedData2eCf03)
 #ifdef PLATFORM_SUPPORT_UDS_DEMO_SERVICES
@@ -119,11 +123,14 @@ void UdsSystem::init()
     _diagnosticSessionControl.setDiagDispatcher(&_udsDispatcher);
     _transportSystem.addTransportLayer(_udsDispatcher);
 
-    // Wire DiagMgr into services (RAM-only, no NVM backend)
-    _diagMgr.init();
-    _clearDiagnosticInformation.setDiagMgr(&_diagMgr);
-    _readDTCInformation.setDiagMgr(&_diagMgr);
-    _controlDtcSettingReal.setDiagMgr(&_diagMgr);
+    // Wire DiagManager into services (RAM-only, no NVM backend)
+    _diagManager.init();
+    _clearDiagnosticInformation.init();
+    _clearDiagnosticInformation.setDiagManager(&_diagManager);
+    _readDTCInformation.init();
+    _readDTCInformation.setDiagManager(&_diagManager);
+    _controlDtcSettingReal.init();
+    _controlDtcSettingReal.setDiagManager(&_diagManager);
     _read22F186.setSessionManager(_diagnosticSessionControl);
 
     addDiagJobs();
@@ -133,12 +140,16 @@ void UdsSystem::init()
 
 void UdsSystem::run()
 {
+    // Start of an operation cycle (e.g. ignition-on) for the fault/event state machine.
+    _diagManager.onOperationCycleStart();
     ::async::scheduleAtFixedRate(_context, *this, _timeout, 10, ::async::TimeUnit::MILLISECONDS);
     transitionDone();
 }
 
 void UdsSystem::shutdown()
 {
+    // End of an operation cycle (e.g. ignition-off) for the fault/event state machine.
+    _diagManager.onOperationCycleEnd();
     removeDiagJobs();
     _diagnosticSessionControl.setDiagDispatcher(nullptr);
     _diagnosticSessionControl.shutdown();
@@ -300,6 +311,6 @@ void UdsSystem::removeDiagJobs()
 #endif
 }
 
-void UdsSystem::execute() { _diagMgr.mainFunction(); }
+void UdsSystem::execute() { _diagManager.mainFunction(); }
 
 } // namespace uds

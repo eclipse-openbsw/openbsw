@@ -56,10 +56,7 @@ def raw(client, payload, path=None):
                 return services.routine(client, payload[4:], payload[2:4])
 
         elif service_id == Service.REQUEST_DOWNLOAD.value:
-            if path is not None:
-                return services.requestDownload(client, payload[2:], path)
-            else:
-                return services.requestDownload(client, payload[2:])
+            return services.requestDownload(client, payload[2:])
 
         elif service_id == Service.TRANSFER_DATA.value:
             return services.transferData(client, payload[2:], path)

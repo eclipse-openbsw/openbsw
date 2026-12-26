@@ -120,8 +120,9 @@ def transferData(client, payload, path=None):
             counter = (counter + 1) % 256
 
 
-def transferExit(client):
-    req = uds.RequestTransferExit.make_request()
+def transferExit(client, payload=None):
+    data = binascii.unhexlify(payload) if payload else None
+    req = uds.RequestTransferExit.make_request(data)
     response = client.send_request(req)
 
     return helper.handleResponse(response)
@@ -136,8 +137,6 @@ def ecuReset(client, data):
 
 
 def readDTCInformation(client, payload):
-    import binascii
-    from udsoncan.connections import PythonIsoTpConnection
     # Build raw request: SID 0x19 + sub-function + params
     raw_payload = bytes([0x19]) + binascii.unhexlify(payload)
     client.conn.send(raw_payload)

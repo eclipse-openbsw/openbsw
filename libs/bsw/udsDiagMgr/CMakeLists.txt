@@ -1,4 +1,4 @@
-add_library(udsDiagMgr src/udsDiagMgr/DiagMgr.cpp)
+add_library(udsDiagMgr src/uds/DiagManager.cpp)
 
 target_include_directories(udsDiagMgr PUBLIC include)
 
