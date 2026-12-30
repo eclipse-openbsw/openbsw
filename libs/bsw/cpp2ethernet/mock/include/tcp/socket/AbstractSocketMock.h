@@ -37,7 +37,7 @@ struct AbstractSocketMock : public AbstractSocket
     , _dataWriteWindow{_injectedData}
     , _dataReadWindow{_injectedData}
     {
-        _dataReadWindow = {};
+        _dataReadWindow = ::etl::span<uint8_t const>(_injectedData.data(), 0U);
     }
 
     MOCK_METHOD(ErrorCode, bind, (ip::IPAddress const&, uint16_t const));
@@ -120,8 +120,7 @@ struct AbstractSocketMock : public AbstractSocket
             // All injected data was read.
             // Reset write position to beginning of receive buffer.
             _dataWriteWindow = _injectedData;
-            _dataReadWindow  = _injectedData;
-            _dataReadWindow  = _dataReadWindow.subspan(0);
+            _dataReadWindow  = ::etl::span<uint8_t const>(_injectedData.data(), 0U);
         }
 
         return length;
