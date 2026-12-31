@@ -39,3 +39,28 @@ TEST(AbstractSocketTest, DefaultConstructor)
 }
 
 } // anonymous namespace
+
+TEST(AbstractSocketMockTest, ReadsDataInjectedBeforeAnyRead)
+{
+    ::testing::NiceMock<::tcp::AbstractSocketMock> socket;
+    uint8_t const data[] = {1, 2, 3};
+    uint8_t buffer[3]    = {};
+
+    socket.inject(data);
+
+    EXPECT_EQ(3U, socket.readImplementation(buffer, 3U));
+    EXPECT_EQ(3, buffer[2]);
+}
+
+TEST(AbstractSocketMockTest, NothingLeftAfterReadingAll)
+{
+    ::testing::NiceMock<::tcp::AbstractSocketMock> socket;
+    uint8_t const data[] = {1, 2, 3};
+    uint8_t buffer[3]    = {};
+
+    socket.readImplementation(nullptr, 0U); // avoids the first bug
+    socket.inject(data);
+    socket.readImplementation(buffer, 3U);
+
+    EXPECT_EQ(0U, socket.readImplementation(buffer, 1U));
+}
