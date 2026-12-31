@@ -8,7 +8,6 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-#include "tcp/socket/AbstractSocketMock.h"
 #include "tcp/DataListenerMock.h"
 #include "tcp/DataSendNotificationListenerMock.h"
 #include "tcp/socket/AbstractSocketMock.h"
