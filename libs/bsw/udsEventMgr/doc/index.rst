@@ -12,7 +12,7 @@
 .. _udsEventMgr:
 
 udsEventMgr - UDS Event Manager
-================================
+===============================
 
 Overview
 --------

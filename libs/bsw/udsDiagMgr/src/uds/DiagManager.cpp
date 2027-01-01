@@ -14,7 +14,6 @@
 #include "uds/UdsEventManager.h"
 
 #include <etl/array.h>
-#include <cstddef>
 #include <cstdint>
 
 namespace uds

@@ -12,7 +12,7 @@
 .. _udsFaultMgr:
 
 udsFaultMgr - Fault Manager
-============================
+===========================
 
 Overview
 --------

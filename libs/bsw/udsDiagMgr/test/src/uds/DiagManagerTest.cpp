@@ -17,8 +17,8 @@ namespace
 {
 using namespace ::uds;
 
-constexpr uint32_t EVENT_ID          = 0x333333U;
-constexpr uint16_t FUNCTION_ID       = 0x10U;
+constexpr uint32_t EVENT_ID    = 0x333333U;
+constexpr uint16_t FUNCTION_ID = 0x10U;
 
 EventConfig makeImmediateConfig(uint32_t eventId)
 {

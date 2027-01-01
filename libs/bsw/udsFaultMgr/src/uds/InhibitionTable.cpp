@@ -11,6 +11,7 @@
 #include "uds/DtcRecord.h"
 #include "uds/FaultManager.h"
 
+#include <algorithm>
 #include <cstdint>
 
 namespace uds
@@ -48,15 +49,14 @@ bool InhibitionTable::isAllowed(uint16_t functionId) const
     {
         if (entry.functionId == functionId)
         {
-            for (uint32_t const dtcId : entry.inhibitingDtcIds)
-            {
-                uint8_t const status = _faultManager->getDtcStatus(dtcId);
-                if ((status & DtcStatusBits::CONFIRMED_DTC) != 0U)
+            return std::all_of(
+                entry.inhibitingDtcIds.begin(),
+                entry.inhibitingDtcIds.end(),
+                [this](uint32_t const dtcId)
                 {
-                    return false;
-                }
-            }
-            return true; // Entry found; no inhibiting DTC is confirmed
+                    uint8_t const status = _faultManager->getDtcStatus(dtcId);
+                    return (status & DtcStatusBits::CONFIRMED_DTC) == 0U;
+                });
         }
     }
     return true; // Not registered — allow by default

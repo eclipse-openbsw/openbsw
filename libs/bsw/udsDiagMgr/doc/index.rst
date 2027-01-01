@@ -12,7 +12,7 @@
 .. _udsDiagMgr:
 
 udsDiagMgr - Diagnostic Manager
-================================
+===============================
 
 Overview
 --------
