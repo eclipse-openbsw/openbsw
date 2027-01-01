@@ -10,6 +10,7 @@
 
 #include "uds/services/controldtcsetting/ControlDTCSetting.h"
 
+#include "uds/DiagManager.h"
 #include "uds/UdsLogger.h"
 #include "uds/connection/IncomingDiagConnection.h"
 #include "uds/session/ApplicationExtendedSession.h"
@@ -28,9 +29,10 @@ ControlDTCSetting::ControlDTCSetting()
     EXPECTED_REQUEST_LENGTH,
     RESPONSE_LENGTH,
     DiagSessionMask::getInstance() << DiagSession::APPLICATION_EXTENDED_SESSION())
-{
-    enableSuppressPositiveResponse();
-}
+, _diagManager(nullptr)
+{}
+
+void ControlDTCSetting::init() { enableSuppressPositiveResponse(); }
 
 DiagReturnCode::Type ControlDTCSetting::process(
     IncomingDiagConnection& connection,
@@ -40,17 +42,27 @@ DiagReturnCode::Type ControlDTCSetting::process(
     ::etl::span<uint8_t const> const requestView(request, 1U);
     uint8_t const dtcSettingType = requestView[0U];
     Logger::debug(UDS, "ControlDTCSetting %d", dtcSettingType);
-    switch (dtcSettingType)
+
+    switch (static_cast<DtcMode>(dtcSettingType))
     {
-        // NOLINTNEXTLINE(bugprone-branch-clone): Remove suppression when cases are implemented.
-        case CONTROL_DTC_SETTING_ON:
+        case DtcMode::CONTROL_DTC_SETTING_ON:
         {
-            // Allow creation of new DTCs. Intentionally not implemented.
+            // Enable DTC confirmation — forward to FaultManager
+            if (_diagManager != nullptr)
+            {
+                _diagManager->dtcSettingEnabled(true);
+                Logger::debug(UDS, "DTC setting enabled via DiagManager");
+            }
             break;
         }
-        case CONTROL_DTC_SETTING_OFF:
+        case DtcMode::CONTROL_DTC_SETTING_OFF:
         {
-            // Disallow creation of new DTCs. Intentionally not implemented.
+            // Disable DTC confirmation — no new DTCs confirmed while OFF
+            if (_diagManager != nullptr)
+            {
+                _diagManager->dtcSettingEnabled(false);
+                Logger::debug(UDS, "DTC setting disabled via DiagManager");
+            }
             break;
         }
         default:
@@ -58,6 +70,7 @@ DiagReturnCode::Type ControlDTCSetting::process(
             return DiagReturnCode::ISO_SUBFUNCTION_NOT_SUPPORTED;
         }
     }
+
     PositiveResponse& response = connection.releaseRequestGetResponse();
     (void)response.appendUint8(dtcSettingType);
     (void)connection.sendPositiveResponseInternal(response.getLength(), *this);

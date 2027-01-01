@@ -14,16 +14,29 @@
 
 namespace uds
 {
-class ControlDTCSetting : public Service
+class DiagManager;
+
+/**
+ * UDS service ControlDTCSetting (0x85).
+ * When DiagManager is wired, ON/OFF state is forwarded to FaultManager
+ * which gates all DTC confirmations.
+ */
+class ControlDTCSetting final : public Service
 {
 public:
-    enum DtcMode
+    enum class DtcMode : uint8_t
     {
         CONTROL_DTC_SETTING_ON  = 0x01,
         CONTROL_DTC_SETTING_OFF = 0x02
     };
 
     explicit ControlDTCSetting();
+
+    /** Enable suppress-positive-response handling. Call during UdsSystem::init(). */
+    void init();
+
+    /** Wire DiagManager backend. Call during UdsSystem::init(). */
+    void setDiagManager(DiagManager* diagMgr) { _diagManager = diagMgr; }
 
 private:
     static uint8_t const EXPECTED_REQUEST_LENGTH = 1U;
@@ -33,6 +46,8 @@ private:
         IncomingDiagConnection& connection,
         uint8_t const* request,
         uint16_t requestLength) override;
+
+    DiagManager* _diagManager;
 };
 
 } // namespace uds

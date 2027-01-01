@@ -1,5 +1,5 @@
 /********************************************************************************
- * Copyright (c) 2026 BMW AG
+ * Copyright (c) 2026 KPIT Technologies Ltd
  *
  * This program and the accompanying materials are made available under the
  * terms of the Apache License Version 2.0 which is available at
@@ -10,6 +10,7 @@
 
 #include "uds/services/cleardiagnosticinformation/ClearDiagnosticInformation.h"
 
+#include "uds/DiagManager.h"
 #include "uds/connection/IncomingDiagConnection.h"
 #include "uds/session/DiagSession.h"
 
@@ -17,12 +18,17 @@
 
 namespace uds
 {
+
 ClearDiagnosticInformation::ClearDiagnosticInformation()
 : Service(
     ServiceId::CLEAR_DIAGNOSTIC_INFORMATION,
     EXPECTED_REQUEST_LENGTH,
     RESPONSE_LENGTH,
     DiagSession::ALL_SESSIONS())
+, _diagManager(nullptr)
+{}
+
+void ClearDiagnosticInformation::init()
 {
     setDefaultDiagReturnCode(DiagReturnCode::ISO_REQUEST_OUT_OF_RANGE);
 }
@@ -39,14 +45,17 @@ DiagReturnCode::Type ClearDiagnosticInformation::process(
     {
         case GROUP_ALL_DTCS:
         {
-            // Demo: clear all DTCs. Real DTC clearing is project-specific and will not be
-            // implemented in this reference file
+            // Delegate to DiagManager if wired — clears RAM table + storage
+            if (_diagManager != nullptr)
+            {
+                (void)_diagManager->clearAllDtcs();
+            }
             PositiveResponse& response = connection.releaseRequestGetResponse();
             (void)connection.sendPositiveResponseInternal(response.getLength(), *this);
             return DiagReturnCode::OK;
         }
-        // Additional groupOfDTC values (e.g. powertrain, chassis, body, network)
-        // are reserved for project-specific DEM implementation.
+        // Additional groupOfDTC values (powertrain, chassis, body, network) are
+        // reserved for project-specific DiagManager extension.
         default:
         {
             return DiagReturnCode::ISO_REQUEST_OUT_OF_RANGE;

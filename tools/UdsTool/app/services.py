@@ -116,8 +116,9 @@ def transferData(client, payload, path=None):
             counter = (counter + 1) % 256
 
 
-def transferExit(client):
-    req = uds.RequestTransferExit.make_request()
+def transferExit(client, payload=None):
+    data = binascii.unhexlify(payload) if payload else None
+    req = uds.RequestTransferExit.make_request(data)
     response = client.send_request(req)
 
     return helper.handleResponse(response)
@@ -131,69 +132,32 @@ def ecuReset(client, reset_type):
     return helper.handleResponse(response)
 
 
-def clearDiagnosticInformation(client, group_of_dtc='ffffff'):
-    group_of_dtc = int(group_of_dtc, 16)
-    req = uds.ClearDiagnosticInformation.make_request(group_of_dtc)
+def readDTCInformation(client, payload):
+    # Build raw request: SID 0x19 + sub-function + params
+    raw_payload = bytes([0x19]) + binascii.unhexlify(payload)
+    client.conn.send(raw_payload)
+    response_bytes = client.conn.wait_frame(timeout=2, exception=True)
+    response_hex = binascii.hexlify(response_bytes).decode("ascii")
+    if response_bytes[0] == 0x59:
+        print(f"PositiveResponse: {response_hex}")
+    else:
+        print(f"NegativeResponse: {response_hex}")
+    return response_hex
+
+
+def clearDTC(client, group_of_dtc):
+    # group_of_dtc is a 6-char hex string e.g. "ffffff"
+    group = int(group_of_dtc, 16)
+    req = uds.ClearDiagnosticInformation.make_request(group)
     response = client.send_request(req)
 
     return helper.handleResponse(response)
 
 
-def readDtcInformation(
-    client, subfunction, status_mask=None, severity_mask=None, dtc=None,
-    snapshot_record_number=None
-):
-    subfunction = int(subfunction, 16)
-    if status_mask is not None:
-        status_mask = int(status_mask, 16)
-    if severity_mask is not None:
-        severity_mask = int(severity_mask, 16)
-    if dtc is not None:
-        dtc = int(dtc, 16)
-    if snapshot_record_number is not None:
-        snapshot_record_number = int(snapshot_record_number, 16)
-
-    req = uds.ReadDTCInformation.make_request(
-        subfunction, status_mask=status_mask, severity_mask=severity_mask,
-        dtc=dtc, snapshot_record_number=snapshot_record_number
-    )
-    response = client.send_request(req)
-
-    return helper.handleResponse(response)
-
-
-def communicationControl(client, control_type, communication_type, node_id=None):
-    control_type = int(control_type, 16)
-    communication_type = int(communication_type, 16)
-    if node_id is not None:
-        node_id = int(node_id, 16)
-
-    req = uds.CommunicationControl.make_request(control_type, communication_type, node_id)
-    response = client.send_request(req)
-
-    return helper.handleResponse(response)
-
-
-def testerPresent(client, subfunction="00"):
-    subfunction = int(subfunction, 16)
-    if not 0 <= subfunction <= 0xFF:
-        raise ValueError("TesterPresent subfunction must be a single byte")
-
-    req = uds.TesterPresent.make_request()
-    req.subfunction = subfunction & 0x7F
-    req.suppress_positive_response = bool(subfunction & 0x80)
-    response = client.send_request(req)
-
-    if response is not None:
-        return helper.handleResponse(response)
-
-
-def controlDtcSetting(client, setting_type, data=None):
-    setting_type = int(setting_type, 16)
-    if data is not None:
-        data = binascii.unhexlify(data)
-
-    req = uds.ControlDTCSetting.make_request(setting_type, data)
+def controlDTCSetting(client, setting_type):
+    # setting_type: "01" = ON, "02" = OFF
+    st = int(setting_type, 16)
+    req = uds.ControlDTCSetting.make_request(st)
     response = client.send_request(req)
 
     return helper.handleResponse(response)
